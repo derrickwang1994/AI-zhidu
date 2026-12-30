@@ -1,0 +1,573 @@
+314 [21] function legacyNew(){
+315 [7] close()
+316 [123] let host=document.createElement('div');host.id='publisher';document.body.append(host);document.body.style.overflow='hidden'
+317 [43] const root=host.attachShadow({mode:'open'})
+318 [34] root.innerHTML=`<style>${oldStyle}
+319 [674] :host{font:13px/1.5 "Microsoft Yahei",sans-serif;color:#213960}#newPolicyMask{z-index:36}#newPolicyMask .import-dialog{width:min(1
+320 [85] const el=k=>root.getElementById(k),value=k=>el(k).value.trim(),api={},showToast=toast
+321 [43] let saved=[],chosen=org?company():'总部及下属单位'
+322 [128] function finishNew(){host.remove();document.body.style.overflow='';if(saved.length){go(1);if(saved.length===1)detail(saved[0])}}
+323 [25] function openOrgPicker(){
+324 [357] let d=document.createElement('div');d.id='orgpick';d.innerHTML=`<section><b>选择适用组织</b>${['总部及下属单位',...orgs,'采购中心','财务与资金公司','工程建设公
+325 [177] d.onchange=e=>{if(e.target.checked)for(let x of d.querySelectorAll('input'))if(x!==e.target&&(e.target===d.querySelector('input')|
+326 [268] d.querySelector('button').onclick=()=>d.remove();d.querySelector('.btn-primary').onclick=()=>{let a=[...d.querySelectorAll('input:
+327 [369] async function loadManual(f){el('npSave').disabled=true;el('npManualFileName').textContent='读取中…';try{el('npDesc').value=await fil
+328 [82] function createGeneratedPolicy(name,rs,code,intro,src,meta,scene,source,extra={}){
+329 [45] name=name.replace(/\s*V\d+\.\d+$/i,'').trim()
+330 [90] if(!name||db.p.some(p=>p.name===name)){toast(name?'同名制度已存在，请修改名称':'请输入制度名称');return false}
+331 [140] let data=rs.length?{intro,cs:rs.map((body,i)=>({body,name:body,title:body,no:'第'+(i+1)+'条',pos:'正文 · 第 '+(i+1)+' 段'}))}:parse(extr
+332 [134] if(!data.cs.length||data.cs.some(c=>!c.body)||new Set(data.cs.map(c=>c.no)).size!==data.cs.length){toast('请检查条款正文或重复编号');return fa
+333 [165] let p={id:uid('P'),name,src:source||src,scene,org:chosen==='总部及下属单位'?'全集团':chosen,type:extra.type||'集团制度',intro:data.intro,hist:[]
+334 [90] data.cs.forEach((o,i)=>{let c={...o,id:uid('C'),pid:p.id,hist:[],on:true,v:1};db.c.push(c)
+335 [280] if(rs.length){let m=meta[rs[i]]||{};db.r.unshift({id:uid('R'),cid:c.id,name:rs[i],desc:c.body,cv:1,pv:1,scene:scenes.includes(scen
+336 [80] saved.push(p.id);save('制度发布',name+' V1.0 · '+data.cs.length+' 条条款');return true}
+337 [24] function manual(struct){
+338 [67] let extra={content:value('npDesc'),type:value('npLevel'),...struct}
+339 [41] if(!extra.content)return toast('请填写制度内容')
+340 [76] if(value('npTo')&&value('npTo')<value('npFrom'))return toast('失效时间不能早于生效时间')
+341 [134] if(createGeneratedPolicy(value('npName'),[],'','','直接维护',{},value('npScene'),'',extra)){api.closePolicyDialog();toast('制度已保存，条款已提取
+342 [90] function init(document,window){    function renderRulePreview(containerId, rules, metas) {
+343 [55]       const box = document.getElementById(containerId);
+344 [23]       if (!box) return;
+345 [76]       const cls = { '高风险':'tag-red', '中风险':'tag-orange', '低风险':'tag-blue' };
+346 [132]       box.innerHTML = '<div class="parsed-rule-head"><span>解析结果</span><span class="muted">共 ' + rules.length + ' 条规则</span></div>'
+347 [32]         rules.map((name, i) => {
+348 [51]           const m = metas[name] || { level:'低风险' };
+349 [191]           return '<div class="parsed-rule-row"><span>' + (i + 1) + '. ' + html(name) + '</span><span class="tag ' + (cls[m.level] 
+350 [20]         }).join('');
+351 [31]     }    function sceneCls(s) {
+352 [119]       return s === '文件管理' ? 'scene-file' : s === '签署管理' ? 'scene-sign' : s === '通用管理' ? 'scene-general' : 'scene-seal';
+353 [137]     }    const financePolicyRules = ['财务专用章仅限资金收付与银行结算业务使用', '银行预留印鉴须财务负责人审批后启用', '大额资金支付用印须双人复核', '财务报表类文件用印须核验数据一致性', '财务印章须与法人章
+354 [35]     const financePolicyRuleMeta = {
+355 [73]       '财务专用章仅限资金收付与银行结算业务使用': { level:'高风险', action:'阻断', scene:'用印监控' },
+356 [72]       '银行预留印鉴须财务负责人审批后启用': { level:'中风险', action:'流程审批', scene:'权限移交' },
+357 [66]       '大额资金支付用印须双人复核': { level:'高风险', action:'阻断', scene:'文件审查' },
+358 [72]       '财务报表类文件用印须核验数据一致性': { level:'中风险', action:'流程审批', scene:'文件审查' },
+359 [65]       '财务印章须与法人章分开保管': { level:'低风险', action:'提醒', scene:'状态变更' }
+360 [6]     };
+361 [34]     (function initPolicyDialog() {
+362 [60]       const mask = document.getElementById('newPolicyMask');
+363 [24]       if (!mask) return;
+364 [64]       const titleEl = document.getElementById('newPolicyTitle');
+365 [70]       const subtitleEl = document.getElementById('newPolicySubtitle');
+366 [55]       const nameEl = document.getElementById('npName');
+367 [62]       const scopeBtn = document.getElementById('npPickScope');
+368 [57]       const levelEl = document.getElementById('npLevel');
+369 [55]       const descEl = document.getElementById('npDesc');
+370 [57]       const sceneEl = document.getElementById('npScene');
+371 [20]       /* 制度要素扩展字段 */
+372 [53]       const bizEl = document.getElementById('npBiz');
+373 [59]       const targetEl = document.getElementById('npTarget');
+374 [59]       const ownersEl = document.getElementById('npOwners');
+375 [55]       const riskEl = document.getElementById('npRisk');
+376 [55]       const fromEl = document.getElementById('npFrom');
+377 [51]       const toEl = document.getElementById('npTo');
+378 [63]       const approvalEl = document.getElementById('npApproval');
+379 [53]       const banEl = document.getElementById('npBan');
+380 [65]       const exceptionEl = document.getElementById('npException');
+381 [106]       const structEls = [bizEl, targetEl, ownersEl, riskEl, fromEl, toEl, approvalEl, banEl, exceptionEl];
+382 [174]       const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-
+383 [33]       const readStruct = () => ({
+384 [32]         biz: bizEl.value.trim(),
+385 [38]         target: targetEl.value.trim(),
+386 [38]         owners: ownersEl.value.trim(),
+387 [42]         approval: approvalEl.value.trim(),
+388 [79]         ban: banEl.value.split(/[；;\n\r]+/).map(v => v.trim()).filter(Boolean),
+389 [34]         risk: riskEl.value || '中',
+390 [44]         exception: exceptionEl.value.trim(),
+391 [41]         from: fromEl.value || todayStr(),
+392 [32]         to: toEl.value || '长期有效'
+393 [9]       });
+394 [56]       const saveBtn = document.getElementById('npSave');
+395 [56]       const editBtn = document.getElementById('npEdit');
+396 [61]       const methodsEl = document.getElementById('npMethods');
+397 [73]       const methodBtns = Array.from(mask.querySelectorAll('.np-method'));
+398 [24]       const stageMap = {
+399 [56]         manual:document.getElementById('npStageManual'),
+400 [54]         parse:document.getElementById('npStageParse'),
+401 [64]         supplement:document.getElementById('npStageSupplement'),
+402 [48]         kb:document.getElementById('npStageKb'),
+403 [49]         sys:document.getElementById('npStageSys')
+404 [8]       };
+405 [47]       const currentScene = () => sceneEl.value;
+406 [170]       const setAutoScene = (id, scene) => { const el = document.getElementById(id); if (el) { el.textContent = scene; el.className
+407 [98]       const close = () => { mask.classList.remove('show'); resetNewPolicyProgress();finishNew() };
+408 [35]       let currentMethod = 'manual';
+409 [81]       let parseTimer = null, manualTimer = null, kbTimer = null, sysTimer = null;
+410 [41]       function resetNewPolicyProgress() {
+411 [84]         [parseTimer, manualTimer, kbTimer, sysTimer].forEach(t => clearInterval(t));
+412 [147]         ['npParseProgress','npManualProgress','npKbProgress','npSysProgress'].forEach(id => document.getElementById(id)?.classList
+413 [130]         ['npParseDraft','npKbDraft','npSysDraft'].forEach(id => document.getElementById(id)?.style.setProperty('display','none'));
+414 [144]         ['npParseStart','npKbGenerate','npSysGenerate'].forEach(id => { const el = document.getElementById(id); if (el) el.disable
+415 [81]         document.getElementById('npManualFileName').textContent = '上传制度文件直接录入正文';
+416 [174]         ['npKbGenerate','npSysGenerate'].forEach(id => { const b = document.getElementById(id); if (b) { b.textContent = '↻ 同步获取数据
+417 [124]         ['npKbMerged','npSysMerged'].forEach(id => { const m = document.getElementById(id); if (m) m.style.display = ''; });
+418 [27]         resetParseInputs();
+419 [7]       }
+420 [34]       function setMethod(method) {
+421 [31]         currentMethod = method;
+422 [97]         methodBtns.forEach(btn => btn.classList.toggle('active', btn.dataset.method === method));
+423 [97]         Object.keys(stageMap).forEach(k => stageMap[k].classList.toggle('active', k === method));
+424 [58]         const bodyEl = mask.querySelector('.import-body');
+425 [41]         if (bodyEl) bodyEl.scrollTop = 0;
+426 [7]       }
+427 [32]       function setReadonly(on) {
+428 [82]         [nameEl, scopeBtn, levelEl, descEl, sceneEl, ...structEls].forEach(el => {
+429 [103]           if (on) { el.setAttribute('readonly', 'readonly'); el.setAttribute('disabled', 'disabled'); }
+430 [82]           else { el.removeAttribute('readonly'); el.removeAttribute('disabled'); }
+431 [11]         });
+432 [56]         scopeBtn.style.pointerEvents = on ? 'none' : '';
+433 [54]         descEl.style.background = on ? '#f7f9fc' : '';
+434 [7]       }
+435 [34]       function fillForm(p, mode) {
+436 [79]         nameEl.value = (mode === 'edit') ? p.name : (p.name + ' ' + p.version);
+437 [32]         levelEl.value = p.level;
+438 [42]         sceneEl.value = p.scene || '通用管理';
+439 [34]         bizEl.value = p.biz || '';
+440 [40]         targetEl.value = p.target || '';
+441 [40]         ownersEl.value = p.owners || '';
+442 [37]         riskEl.value = p.risk || '中';
+443 [78]         fromEl.value = /^\d{4}-\d{2}-\d{2}$/.test(p.from || '') ? p.from : '';
+444 [72]         toEl.value = /^\d{4}-\d{2}-\d{2}$/.test(p.to || '') ? p.to : '';
+445 [44]         approvalEl.value = p.approval || '';
+446 [46]         banEl.value = (p.ban || []).join('；');
+447 [46]         exceptionEl.value = p.exception || '';
+448 [79]         const scopeLabel = p.scope.join('、') + (p.includeChild ? '（含下级）' : '');
+449 [49]         scopeBtn.dataset.scopeLabel = scopeLabel;
+450 [98]         scopeBtn.innerHTML = scopeLabel + '　<span style="float:right;color:#347ddc;">选择 ▸</span>';
+451 [78]         descEl.value = p.content || (p.chapters ? p.chapters.join('\n') : '');
+452 [110]         window.__newPolicyScope = { scope: p.scope.slice(), includeChild: p.includeChild, label: scopeLabel };
+453 [7]       }
+454 [28]       function resetForm() {
+455 [93]         nameEl.value = ''; descEl.value = ''; levelEl.value = '集团制度'; sceneEl.value = '印章管理';
+456 [87]         bizEl.value = ''; targetEl.value = ''; ownersEl.value = ''; riskEl.value = '中';
+457 [51]         fromEl.value = todayStr(); toEl.value = '';
+458 [72]         approvalEl.value = ''; banEl.value = ''; exceptionEl.value = '';
+459 [48]         scopeBtn.dataset.scopeLabel = '总部及下属单位';
+460 [92]         scopeBtn.innerHTML = '总部及下属单位　<span style="float:right;color:#347ddc;">选择 ▸</span>';
+461 [39]         window.__newPolicyScope = null;
+462 [7]       }
+463 [39]       window.closePolicyDialog = close;
+464 [63]       window.openPolicyDialog = function (mode, code, method) {
+465 [65]         policyDialogMode = mode; policyDialogCode = code || null;
+466 [20]         resetForm();
+467 [59]         if ((mode === 'view' || mode === 'edit') && code) {
+468 [37]           const p = findPolicy(code);
+469 [50]           if (!p) { showToast('未找到该制度'); return; }
+470 [28]           fillForm(p, mode);
+471 [9]         }
+472 [39]         const isView = mode === 'view';
+473 [65]         const fbMode = mode === 'new' && method === 'supplement';
+474 [109]         titleEl.textContent = fbMode ? '查看反馈与 AI 建议' : isView ? '制度内容' : mode === 'edit' ? '编辑制度内容' : '新建制度';
+475 [208]         subtitleEl.textContent = fbMode ? '接收用户反馈与 AI 基于近期印章管理、使用情况生成的制度优化建议，支持刷新获取最新内容并快速调整规则' : isView ? '制度正文与基本信息预览，可点击「编辑制度内容
+476 [64]         const iconEl = document.getElementById('newPolicyIcon');
+477 [60]         if (iconEl) iconEl.textContent = fbMode ? '✉' : '✎';
+478 [76]         methodsEl.style.display = (mode === 'new' && !fbMode) ? '' : 'none';
+479 [108]         document.getElementById('npManualUpload').style.display = (mode === 'new' && !fbMode) ? '' : 'none';
+480 [33]         resetNewPolicyProgress();
+481 [38]         setMethod(method || 'manual');
+482 [28]         setReadonly(isView);
+483 [53]         editBtn.style.display = isView ? '' : 'none';
+484 [65]         saveBtn.style.display = (isView || fbMode) ? 'none' : '';
+485 [65]         saveBtn.textContent = mode === 'edit' ? '保存修改' : '保存并生效';
+486 [58]         mask.classList.toggle('np-fixed', mode === 'new');
+487 [35]         mask.classList.add('show');
+488 [58]         if (!isView) setTimeout(() => nameEl.focus(), 50);
+489 [8]       };
+490 [81]       document.getElementById('newPolicyClose').addEventListener('click', close);
+491 [79]       mask.addEventListener('click', e => { if (e.target === mask) close(); });
+492 [100]       methodBtns.forEach(btn => btn.addEventListener('click', () => setMethod(btn.dataset.method)));
+493 [78]       document.getElementById('npPickScope').addEventListener('click', () => {
+494 [52]         window.__scopeTarget = { type:'newPolicy' };
+495 [24]         openOrgPicker();
+496 [9]       });
+497 [0] 
+498 [37]       /* 方式一补充：上传制度文件直接录入正文（不生成规则） */
+499 [77]       const npManualFileInput = document.getElementById('npManualFileInput');
+500 [109]       document.getElementById('npManualPickFile').addEventListener('click', () => npManualFileInput.click());
+501 [145]       npManualFileInput.addEventListener('change', e => { if (e.target.files[0]) loadManual(e.target.files[0]); npManualFileInput.
+502 [0] 
+503 [48]       /* 方式二：AI解析（多份文件/图片 + 聊天文本，统一解析生成制度与规则） */
+504 [115]       const CHAT_RULES = ['银行询证函用印须先经财务负责人复核', '合同补充协议不得使用部门章，须加盖合同专用章', '异地用印须由监印人现场监督并留存影像', '印章外带须当日归还并完成台账核销'];
+505 [25]       const CHAT_META = {
+506 [73]         '银行询证函用印须先经财务负责人复核':{ level:'中风险', action:'流程审批', scene:'文件审查' },
+507 [76]         '合同补充协议不得使用部门章，须加盖合同专用章':{ level:'高风险', action:'阻断', scene:'用印监控' },
+508 [74]         '异地用印须由监印人现场监督并留存影像':{ level:'中风险', action:'流程审批', scene:'用印监控' },
+509 [69]         '印章外带须当日归还并完成台账核销':{ level:'高风险', action:'阻断', scene:'用印监控' }
+510 [8]       };
+511 [75]       const npParseFileInput = document.getElementById('npParseFileInput');
+512 [65]       const npParseDrop = document.getElementById('npParseDrop');
+513 [73]       const npParseProgress = document.getElementById('npParseProgress');
+514 [67]       const npParseStart = document.getElementById('npParseStart');
+515 [69]       const npParseFooter = document.getElementById('npParseFooter');
+516 [67]       const npParseDraft = document.getElementById('npParseDraft');
+517 [85]       let parseFiles = [], parseRules = [], parseMetas = {}, parseAutoScene = '印章管理';
+518 [76]       const isImageFile = name => /\.(png|jpe?g|webp|bmp|gif)$/i.test(name);
+519 [35]       function renderParseFiles() {
+520 [60]         const box = document.getElementById('npParseFiles');
+521 [66]         const title = document.getElementById('npParseFileTitle');
+522 [61]         const docs = parseFiles.filter(f => !f.image).length;
+523 [46]         const imgs = parseFiles.length - docs;
+524 [64]         const picked = document.getElementById('npParsePicked');
+525 [107]         title.textContent = '已选择 ' + parseFiles.length + ' 份材料（文档 ' + docs + ' · 图片 ' + imgs + '），可继续上传追加';
+526 [48]         picked.hidden = parseFiles.length === 0;
+527 [48]         box.innerHTML = parseFiles.map((f, i) =>
+528 [187]           '<span class="np-file-chip"><em>' + (f.image ? '图片' : '文档') + '</em><b title="' + html(f.name) + '">' + html(f.name) + '
+529 [19]         ).join('');
+530 [7]       }
+531 [40]       function addParseFiles(fileList) {
+532 [49]         Array.from(fileList || []).forEach(f => {
+533 [78]           if (!parseFiles.some(x => x.name === f.name && x.size === f.size)) {
+534 [85]             parseFiles.push({ name:f.name, size:f.size, image:isImageFile(f.name) });
+535 [11]           }
+536 [11]         });
+537 [27]         renderParseFiles();
+538 [7]       }
+539 [35]       function resetParseInputs() {
+540 [34]         clearInterval(parseTimer);
+541 [58]         parseFiles = []; parseRules = []; parseMetas = {};
+542 [36]         npParseFileInput.value = '';
+543 [49]         npParseDrop.classList.remove('dragover');
+544 [27]         renderParseFiles();
+545 [49]         npParseProgress.classList.remove('show');
+546 [44]         npParseDraft.style.display = 'none';
+547 [41]         npParseFooter.style.display = '';
+548 [38]         npParseStart.disabled = false;
+549 [56]         npParseStart.textContent = '✦ 开始 AI 解析并生成制度与规则';
+550 [7]       }
+551 [103]       document.getElementById('npPickFiles').addEventListener('click', () => npParseFileInput.click());
+552 [120]       npParseFileInput.addEventListener('change', e => { addParseFiles(e.target.files); npParseFileInput.value = ''; });
+553 [116]       npParseDrop.addEventListener('dragover', e => { e.preventDefault(); npParseDrop.classList.add('dragover'); });
+554 [96]       npParseDrop.addEventListener('dragleave', () => npParseDrop.classList.remove('dragover'));
+555 [153]       npParseDrop.addEventListener('drop', e => { e.preventDefault(); npParseDrop.classList.remove('dragover'); addParseFiles(e.da
+556 [78]       document.getElementById('npParseFiles').addEventListener('click', e => {
+557 [55]         const rm = e.target.closest('[data-rm-parse]');
+558 [24]         if (!rm) return;
+559 [63]         parseFiles.splice(parseInt(rm.dataset.rmParse, 10), 1);
+560 [27]         renderParseFiles();
+561 [9]       });
+562 [34]       function resetParseDraft() {
+563 [34]         clearInterval(parseTimer);
+564 [49]         npParseProgress.classList.remove('show');
+565 [44]         npParseDraft.style.display = 'none';
+566 [41]         npParseFooter.style.display = '';
+567 [38]         npParseStart.disabled = false;
+568 [56]         npParseStart.textContent = '✦ 开始 AI 解析并生成制度与规则';
+569 [7]       }
+570 [52]       npParseStart.addEventListener('click', () => {
+571 [55]         const hasDocs = parseFiles.some(f => !f.image);
+572 [54]         const hasImgs = parseFiles.some(f => f.image);
+573 [171]         const chats=document.getElementById("npChat").value.trim().split(/\n/).filter(Boolean);if (!parseFiles.length&&!chats.leng
+574 [26]         resetParseDraft();
+575 [37]         npParseStart.disabled = true;
+576 [75]         npParseStart.textContent = '✦ 正在解析 ' + parseFiles.length + ' 份材料…';
+577 [46]         npParseProgress.classList.add('show');
+578 [60]         const fill = document.getElementById('npParseFill');
+579 [60]         const pctEl = document.getElementById('npParsePct');
+580 [68]         const stageEl = document.getElementById('npParseStageText');
+581 [58]         fill.style.width = '0%'; pctEl.textContent = '0%';
+582 [51]         stageEl.textContent = 'AI 正在逐份读取上传的文档与图片…';
+583 [30]         const t0 = Date.now();
+584 [40]         parseTimer = setInterval(() => {
+585 [80]           const pct = Math.min(100, Math.round((Date.now() - t0) / 1500 * 100));
+586 [70]           fill.style.width = pct + '%'; pctEl.textContent = pct + '%';
+587 [126]           stageEl.textContent = pct < 40 ? 'AI 正在逐份读取上传的文档与图片…' : pct < 80 ? 'AI 正在识别制度条款、聊天约定与审批要求…' : 'AI 正在汇总生成制度与配套执行规则…';
+588 [32]           if (pct < 100) return;
+589 [36]           clearInterval(parseTimer);
+590 [31]           // 汇总各材料解析出的规则（同条款去重）
+591 [30]           const combined = {};
+592 [156]           const collect = (rules, metas) => rules.forEach(r => { if (!combined[r]) combined[r] = metas[r] || { level:'低风险', action
+593 [74]           if (hasDocs) collect(financePolicyRules, financePolicyRuleMeta);
+594 [54]           if (hasImgs) collect(CHAT_RULES, CHAT_META);
+595 [59]           parseRules = [...Object.keys(combined),...chats];
+596 [32]           parseMetas = combined;
+597 [64]           const allText = parseFiles.map(f => f.name).join(' ');
+598 [109]           parseAutoScene = /合同|协议|签署/.test(allText) ? '签署管理' : /文件|审批|询证|发文/.test(allText) ? '文件管理' : '印章管理';
+599 [122]           const firstBase = (parseFiles[0]?.name||"聊天记录用印要求").replace(/\.[^.]+$/, '').replace(/\s*V\d+\.\d+$/, '').trim();
+600 [115]           const draftName = parseFiles.length > 1 ? firstBase + '等材料用印管理制度 V1.0' : (firstBase || '制度文件') + ' V1.0';
+601 [67]           document.getElementById('npParseName').value = draftName;
+602 [68]           renderRulePreview('npParseRules', parseRules, parseMetas);
+603 [59]           setAutoScene('npParseAutoScene', parseAutoScene);
+604 [113]           document.getElementById('npParseDraftCount').textContent = '共 ' + parseRules.length + ' 条规则 · 置信度 98%';
+605 [123]           document.getElementById('npParseSrcCount').textContent = parseFiles.length ? parseFiles.length + ' 份材料' : '聊天文本';
+606 [93]           document.getElementById('npParseRuleCount').textContent = parseRules.length + ' 条';
+607 [51]           npParseProgress.classList.remove('show');
+608 [47]           npParseFooter.style.display = 'none';
+609 [47]           npParseDraft.style.display = 'block';
+610 [71]           showToast('AI 已解析完成，汇总识别出 ' + parseRules.length + ' 条可执行规则');
+611 [15]         }, 80);
+612 [9]       });
+613 [88]       document.getElementById('npParseBack').addEventListener('click', resetParseDraft);
+614 [81]       document.getElementById('npParseConfirm').addEventListener('click', () => {
+615 [73]         const name = document.getElementById('npParseName').value.trim();
+616 [51]         const srcDesc = parseFiles.length + ' 份材料';
+617 [146]         if (createGeneratedPolicy(name, parseRules, 'parse', '由 AI 解析已上传的' + srcDesc + '生成，随制度生效。', 'AI解析', parseMetas, parseAutoS
+618 [45]           const nn=parseRules.length;close();
+619 [67]           showToast('制度「' + name + '」已生成，' + nn + ' 条配套规则已同步风控规则');
+620 [9]         }
+621 [9]       });
+622 [0] 
+623 [38]       /* 方式三：外部知识库（法规库 + 企业知识库统一同步） */
+624 [26]       const KB_PRESETS = [
+625 [86]         { key:'法律法规库', source:'知识库（法律法规库）', scene:'签署管理', name:'电子签名与电子印章合规管理办法 V1.0',
+626 [98]           rules:['电子印章须绑定权威 CA 数字证书并满足可靠电子签名条件', '电子签署文件须保留时间戳与验签存证记录', '法律明确规定不适用电子文书的场景不得电子签署'],
+627 [233]           metas:{ '电子印章须绑定权威 CA 数字证书并满足可靠电子签名条件':{ level:'高风险', action:'阻断', scene:'印章刻制' }, '电子签署文件须保留时间戳与验签存证记录':{ level:'中风险', 
+628 [162]         { key:'集团法务知识库', source:'知识库（集团法务知识库）', scene:'签署管理', name:'集团法务用印规范汇编 V1.0', rules:['对外担保与承诺类文件须经法务合规前置审核', '授权委托书须载明权限边界
+629 [221]           metas:{ '对外担保与承诺类文件须经法务合规前置审核':{ level:'高风险', action:'阻断', scene:'文件审查' }, '授权委托书须载明权限边界与有效期限':{ level:'中风险', action:'流程
+630 [164]         { key:'ima 企业合规知识库', source:'知识库（ima 企业合规知识库）', scene:'通用管理', name:'企业合规用印知识手册 V1.0', rules:['空白合同与空白纸张严禁预先用印', '用印审批链须完整留
+631 [214]           metas:{ '空白合同与空白纸张严禁预先用印':{ level:'高风险', action:'阻断', scene:'用印监控' }, '用印审批链须完整留痕并关联最终版文件':{ level:'中风险', action:'流程审批',
+632 [8]       ];
+633 [27]       const SYS_PRESETS = [
+634 [161]         { key:'E10', source:'第三方系统（E10）', scene:'文件管理', name:'E10 业务系统用印协同规定 V1.0', rules:['E10 发起的采购订单用印须关联立项编号', '业务系统推送的合同文件须与审
+635 [222]           metas:{ 'E10 发起的采购订单用印须关联立项编号':{ level:'中风险', action:'流程审批', scene:'文件审查' }, '业务系统推送的合同文件须与审批附件版本一致':{ level:'高风险', acti
+636 [154]         { key:'OA', source:'第三方系统（OA）', scene:'文件管理', name:'OA 行政发文用印管理办法 V1.0', rules:['OA 正式发文用印须完成拟稿、核稿与签发', '介绍信与证明材料须注明用途与有效期
+637 [218]           metas:{ 'OA 正式发文用印须完成拟稿、核稿与签发':{ level:'中风险', action:'流程审批', scene:'文件审查' }, '介绍信与证明材料须注明用途与有效期':{ level:'低风险', action:'
+638 [164]         { key:'合同管理系统', source:'第三方系统（合同管理系统）', scene:'签署管理', name:'合同管理系统用印协同规定 V1.0', rules:['合同管理系统发起的用印须关联已审批合同编号', '合同签署页用印前须
+639 [220]           metas:{ '合同管理系统发起的用印须关联已审批合同编号':{ level:'高风险', action:'阻断', scene:'文件审查' }, '合同签署页用印前须校对合同主体与金额':{ level:'中风险', action:'
+640 [8]       ];
+641 [98]       function runProgress(timerRef, progressEl, fillEl, pctEl, stageEl, stages, duration, done) {
+642 [32]         clearInterval(timerRef);
+643 [41]         progressEl.classList.add('show');
+644 [60]         fillEl.style.width = '0%'; pctEl.textContent = '0%';
+645 [40]         stageEl.textContent = stages[0];
+646 [30]         const t0 = Date.now();
+647 [37]         const t = setInterval(() => {
+648 [84]           const pct = Math.min(100, Math.round((Date.now() - t0) / duration * 100));
+649 [72]           fillEl.style.width = pct + '%'; pctEl.textContent = pct + '%';
+650 [72]           stageEl.textContent = stages[pct < 40 ? 0 : pct < 80 ? 1 : 2];
+651 [32]           if (pct < 100) return;
+652 [27]           clearInterval(t);
+653 [46]           progressEl.classList.remove('show');
+654 [17]           done();
+655 [15]         }, 80);
+656 [17]         return t;
+657 [7]       }
+658 [153]       const kbRuleHtml = (rules, metas) => '<div class="parsed-rule-head"><span>解析结果</span><span class="muted">共 ' + rules.length 
+659 [32]         rules.map((rule, i) => {
+660 [51]           const m = metas[rule] || { level:'低风险' };
+661 [80]           const cls = { '高风险':'tag-red', '中风险':'tag-orange', '低风险':'tag-blue' };
+662 [185]           return '<div class="parsed-rule-row"><span>' + (i + 1) + '. ' + rule + '</span><span class="tag ' + (cls[m.level] || 'ta
+663 [20]         }).join('');
+664 [77]       const syncDraftHtml = (prefix, presets) => presets.map((preset, idx) =>
+665 [42]         '<div class="np-kb-draft-item">' +
+666 [222]           '<div class="kb-meta"><b>' + (idx + 1) + '. 制度名称</b><span class="source-pill">' + preset.source + '</span><span class="s
+667 [142]           '<input class="ai-input np-kb-name" id="npSyncName_' + prefix + '_' + idx + '" style="width:100%;" value="' + preset.nam
+668 [120]           '<div class="parsed-rule-list" style="margin-top:8px;">' + kbRuleHtml(preset.rules, preset.metas) + '</div>' +
+669 [16]         '</div>'
+670 [17]       ).join('');
+671 [36]       function bindSyncSource(cfg) {
+672 [103]         const progress = document.getElementById(cfg.progress), btn = document.getElementById(cfg.btn);
+673 [103]         const draft = document.getElementById(cfg.draft), merged = document.getElementById(cfg.merged);
+674 [147]         const fill = document.getElementById(cfg.fill), pct = document.getElementById(cfg.pct), stageText = document.getElementByI
+675 [103]         const listEl = document.getElementById(cfg.list), countEl = document.getElementById(cfg.count);
+676 [63]         const getTimer = cfg.getTimer, setTimer = cfg.setTimer;
+677 [26]         function reset() {
+678 [36]           clearInterval(getTimer());
+679 [44]           progress.classList.remove('show');
+680 [31]           btn.disabled = false;
+681 [39]           btn.textContent = '↻ 同步获取数据';
+682 [39]           draft.style.display = 'none';
+683 [36]           merged.style.display = '';
+684 [47]           btn.parentElement.style.display = '';
+685 [9]         }
+686 [45]         btn.addEventListener('click', () => {
+687 [18]           reset();
+688 [30]           btn.disabled = true;
+689 [38]           btn.textContent = '↻ 正在同步…';
+690 [99]           setTimer(runProgress(getTimer(), progress, fill, pct, stageText, cfg.steps, 1400, () => {
+691 [33]             btn.disabled = false;
+692 [41]             btn.textContent = '↻ 同步获取数据';
+693 [70]             listEl.innerHTML = syncDraftHtml(cfg.prefix, cfg.presets);
+694 [87]             const totalRules = cfg.presets.reduce((sum, p) => sum + p.rules.length, 0);
+695 [94]             countEl.textContent = '共 ' + cfg.presets.length + ' 份制度 · ' + totalRules + ' 条规则';
+696 [42]             draft.style.display = 'block';
+697 [42]             merged.style.display = 'none';
+698 [53]             btn.parentElement.style.display = 'none';
+699 [120]             showToast('已完成同步：' + cfg.presets.length + ' 个来源共生成 ' + cfg.presets.length + ' 份制度与 ' + totalRules + ' 条规则');
+700 [14]           }));
+701 [11]         });
+702 [75]         document.getElementById(cfg.back).addEventListener('click', reset);
+703 [78]         document.getElementById(cfg.confirm).addEventListener('click', () => {
+704 [41]           let okCount = 0, ruleCount = 0;
+705 [48]           cfg.presets.forEach((preset, idx) => {
+706 [94]             const nameInput = document.getElementById('npSyncName_' + cfg.prefix + '_' + idx);
+707 [76]             const name = (nameInput ? nameInput.value : preset.name).trim();
+708 [38]             const src = preset.source;
+709 [155]             const intro = (cfg.prefix === 'kb' ? '由已同步到知识库的「' : '由第三方系统「') + preset.key + '」' + (cfg.prefix === 'kb' ? '内容生成，随制度生效
+710 [129]             if (createGeneratedPolicy(name, preset.rules, cfg.prefix + '_' + idx, intro, src, preset.metas, preset.scene, src)) {
+711 [58]               okCount++; ruleCount += preset.rules.length;
+712 [13]             }
+713 [13]           });
+714 [28]           if (okCount > 0) {
+715 [20]             close();
+716 [89]             showToast('已一次添加 ' + okCount + ' 份制度与 ' + ruleCount + ' 条配套规则，来源与生效场景已自动标注');
+717 [11]           }
+718 [11]         });
+719 [7]       }
+720 [285]       bindSyncSource({ prefix:'kb', presets:KB_PRESETS, progress:'npKbProgress', btn:'npKbGenerate', draft:'npKbDraft', merged:'np
+721 [158]         steps:['正在连接 3 个知识库（法律法规库、法务知识库、ima 企业合规知识库）…','正在同步知识库最新法规与制度内容…','AI 正在按来源提炼制度条款与配套规则…'], getTimer:() => kbTimer, setTim
+722 [35]       /* 方式四：第三方系统（OA、E10 等业务系统） */
+723 [298]       bindSyncSource({ prefix:'sys', presets:SYS_PRESETS, progress:'npSysProgress', btn:'npSysGenerate', draft:'npSysDraft', merge
+724 [150]         steps:['正在连接 E10、OA、合同管理系统等业务系统…','正在同步业务系统中的制度与用印要求…','AI 正在按系统来源提炼制度条款与配套规则…'], getTimer:() => sysTimer, setTimer:t => {
+725 [30]       // 查看态点「编辑制度内容」：就地切换到编辑态
+726 [47]       editBtn.addEventListener('click', () => {
+727 [80]         if (policyDialogCode) window.openPolicyDialog('edit', policyDialogCode);
+728 [9]       });
+729 [47] saveBtn.onclick=()=>manual(readStruct());})();}
+730 [199] init(root,api);api.openPolicyDialog('new');host.cancel=api.closePolicyDialog;el('npStageParse').insertAdjacentHTML('afterbegin','<
+731 [51] if(org)el('npPickScope').textContent=chosen+'　选择 ▸'
+732 [131] el('npParseDrop').insertAdjacentHTML('afterend','<textarea id="npChat" class="ai-input" placeholder="也可粘贴聊天记录，每行一条要求"></textarea>'
+733 [1] }
+734 [0] 
+735 [0] 
+736 [180] function unmatchedData(){return Array.from({length:58},(_,i)=>({org:orgs[i%3],t:date(i%30),s:['临时项目章跨区借用','境外代理签约','电子印模离线核验','合作方
+737 [224] function misses(){let unmatched=unmatchedData();panel('未匹配制度数据',note('以下模拟业务未匹配制度，未执行规则组校验。')+unmatched.map(x=>`<div class="box be
+738 [19] function monitor(){
+739 [38] let host=$('#monitor');if(!host)return
+740 [292] let data=localCalls().filter(l=>l.n<30),N=data.length,risks=data.filter(l=>l.rid),high=l=>['G1','G3','G5'].includes(l.gid),H=data.
+741 [105] let hitR=N+M?N/(N+M)*100:0,highR=H.length?R.length/H.length*100:0,blockR=R.length?B.length/R.length*100:0
+742 [175] const sys=[['印控平台','Stamp'],['合同管理系统','FileSignature'],['档案系统','BookOpen'],['OA 系统','ClipboardList'],['人事系统','Users']],sysC=['#326
+743 [58] let sysCnt=sys.map(([name])=>data.filter(l=>l.sys===name))
+744 [339] const ring=(pct,c,size=56)=>{let r=27,cir=2*Math.PI*r;return `<svg class="ov-ring" style="width:${size}px;height:${size}px" viewBo
+745 [310] let topDims=[{k:'印章',icon:'Stamp',c:'#8861f3',fn:l=>({G1:'合同专用章',G2:'公章',G3:'公章',G5:'公章',G7:'合同专用章'})[l.gid]},{k:'组织',icon:'Buildi
+746 [223] let tops=topDims.map(d=>{let m={};for(let l of risks){let v=d.fn(l);if(v)m[v]=(m[v]||0)+1}let arr=Object.entries(m).sort((a,b)=>b[
+747 [386] host.innerHTML=`<div class="between heading wrap"><div class="row"><h1>风控运营总览</h1><span class="tag blue">近 30 天</span><span class=
+748 [20] <div class="ov-top">
+749 [285] <button type="button" class="card metric ov-rate" id="ovKpiCalls"><div class="row"><span class="symbol" style="--c:${colors[0]}">$
+750 [331] <button type="button" class="card metric ov-rate ov-ringcard" id="ovKpiHit"><div class="row"><span class="symbol" style="--c:${col
+751 [405] <button type="button" class="card metric ov-rate ov-ringcard" id="ovKpiHigh"><div class="row"><span class="symbol" style="--c:#e48
+752 [347] <button type="button" class="card metric ov-rate" id="ovKpiGov"><div class="row"><span class="symbol" style="--c:#e84955">${ico('S
+753 [6] </div>
+754 [20] <div class="ov-mid">
+755 [864] <section class="card ov-calls"><div class="between"><h2>调用来源分布</h2><span class="tag">5 个调用来源</span></div><p class="muted mt">按业务系统
+756 [720] <section class="card ov-topcard"><div class="between"><h2>风险最高的对象</h2><span class="tag">按风险命中次数</span></div><p class="muted mt">近 
+757 [1161] <section class="card ov-gov-card"><div class="between"><h2>制度治理与覆盖</h2><span class="tag">AI 发现待治理事项</span></div><p class="muted mt
+758 [7] </div>`
+759 [36] let q=id=>host.querySelector('#'+id)
+760 [33] q('ovKpiCalls').onclick=()=>go(5)
+761 [158] q('ovKpiHit').onclick=()=>panel('制度命中率',note('命中制度指匹配到可执行规则组，包含校验通过的调用。')+shortcuts([['go:5','ListTree','命中制度的调用',num(N)],['misses
+762 [70] q('ovKpiHigh').onclick=()=>records('高风险场景 · 合同签署、外带审批、涉密用印',high,true)
+763 [129] q('ovKpiGov').onclick=()=>{let el=host.querySelector('.ov-gov-card');if(el)el.scrollIntoView({behavior:'smooth',block:'center'})}
+764 [124] host.querySelectorAll('[data-sys]').forEach(el=>el.onclick=()=>{let name=el.dataset.sys;records(name,l=>l.sys===name,true)})
+765 [173] host.querySelectorAll('[data-top]').forEach(el=>el.onclick=()=>{let t=tops[+el.dataset.top];if(t.val&&t.val!=='—')records(t.val+' 
+766 [122] q('ovGovConflict').onclick=()=>panel('制度冲突核对',note('以下规则依据的条款已有新版，需核对规则是否与新要求冲突。')+conflicts.map(r=>ruleCard(r)).join(''))
+767 [85] q('ovGovGap').onclick=()=>go(1,{}, {name:'制度空白 · 尚有未落地条款',fn:p=>rows(p).some(unmet)})
+768 [35] q('ovGovMiss').onclick=()=>misses()
+769 [1] }
+770 [20] function overview(){
+771 [240] let data=localCalls().filter(l=>l.n<period*2&&belongs(l,scope)),cur=data.filter(l=>l.n<period),prev=data.filter(l=>l.n>=period),da
+772 [29] let metrics=kFns.map((f,i)=>{
+773 [139] let v=daily(cur,f),a=count(cur,f),b=count(prev,f),diff=b?(a/b-1)*100:0,s=v.slice(-16),d=line(s,110,39,Math.max(...s)||1,Math.min(.
+774 [423] return btn('kpi:'+i,`<div class="row">${symbol(['Activity','ShieldAlert','ShieldX','GitPullRequestArrow'][i],colors[i])}${kNames[i
+775 [11] }).join('')
+776 [487] let offset=0,arcs='',legend=dispos.map((s,i)=>{let n=count(cur,l=>dis(l)===s),pct=cnt?n/cnt*100:0,c=dotColors[i];if(n)arcs+=`<circ
+777 [216] let todo=[['未落地条款',count(db.c,unmet),'FileText'],['未应用原子规则',count(db.r,unused),'Boxes'],['待确认版本变更',count(db.r,pending)+count(db.g,
+778 [339] main.innerHTML=`<div id="monitor"></div><div class="between heading wrap"><h1>运行分析</h1><div class="flex">${sel('scopePick',[['','全
+779 [307] <div class="dashboard"><section class="card"><div class="between"><h2>运行趋势</h2>${seg(['调用次数','风险命中'],'chart',chart)}</div><div cla
+780 [401] <section class="card"><div class="between"><h2>风险处置分布</h2>${icon('riskRecords','ChevronRight','查看风险处置记录')}</div><div class="ring">
+781 [133] <section class="card rank"><div class="between"><h2>运行排行</h2>${seg(['场景规则组','制度'],'rank',rank)}</div><div id="ranks"></div></secti
+782 [270] <section class="card"><div class="between"><h2>待办事项</h2>${tag('全部范围')}</div><div class="mt">${todo.map(([s,n,i],j)=>btn('todo:'+j,
+783 [106] let a=daily(cur,kFns[chart]),b=daily(prev,kFns[chart]);chartPoints=a.map((x,i)=>[date(period-1-i),x,b[i]])
+784 [220] let dataRank=(rank?db.p:db.g).map(x=>{let ls=cur.filter(l=>belongs(l,x.id)),hits=ls.filter(l=>l.rid&&part(l,x.id));return {x,n:ls.
+785 [584] $('#ranks').innerHTML=`<table><thead><tr><th>${rank?'制度名称':'规则组名称'}</th><th>调用次数</th><th>命中率</th><th>阻断次数</th><th></th></tr></thea
+786 [17] monitor();draw()}
+787 [16] function draw(){
+788 [32] let el=$('.graph');if(!el)return
+789 [186] let w=el.clientWidth-49,h=el.clientHeight-32,a=chartPoints.map(x=>x[1]),b=chartPoints.map(x=>x[2]),m=Math.max(...a,...b,4),unit=m>
+790 [680] el.innerHTML=`<svg width="100%" height="100%" font-size="11.5" fill="#8b94a6"><g transform="translate(31,8)">${Array.from({length:
+791 [131] el.style.cursor='crosshair';let idx=e=>Math.round(Math.max(0,Math.min(1,(e.clientX-el.getBoundingClientRect().x-31)/w))*(period-1)
+792 [433] el.onmousemove=e=>{let i=idx(e),[t,x,y]=chartPoints[i],z=i*w/(period-1);$('#cursor').innerHTML=`<path d="M${z} 0v${h}" stroke="#8e
+793 [79] el.onmouseleave=()=>{tip.hidden=true;if($('#cursor'))$('#cursor').innerHTML=''}
+794 [112] el.onclick=e=>{tip.hidden=true;let t=chartPoints[idx(e)][0];records(t,l=>l.time.startsWith(t)&&kFns[chart](l))}}
+795 [140] const narrow=matchMedia('(max-width:900px)');narrow.addEventListener('change',e=>{compact=e.matches;drawRail();draw()});window.onr
+796 [0] 
+797 [0] 
+798 [1154] const state=x=>x.deleted?'已删除':!x.on?'已停用':x.extra?.from>date()?'待生效':x.extra?.to<date()?'已失效':x.pid&&!effective(parent(x))||x.con
+799 [514] function dimensions(){return [[],[['制度类型',x=>x.type],['组织',x=>x.org],['状态',state],['落地情况',x=>rows(x).some(unmet)?'存在未落地':'无待落地']],
+800 [18] function cells(x){
+801 [240] let id=x.id,ops=`<div class="row">${link('open:'+id,'查看')} ${tab<=4?link('edit:'+id,'编辑')+icon('more:'+id,'Ellipsis','更多操作'):tab==
+802 [236] if(tab===1){let cs=rows(x),n=count(cs,unmet);return [desc(x.name,id+' · '+x.src),tag(x.type,'blue'),txt(x.org),link('clauses:'+id,
+803 [177] if(tab===2)return [desc(x.name,id+' · '+x.no),desc(x.title,x.body),desc(parent(x).name,fmt(parent(x).v)),txt(x.pos),unmet(x)?link(
+804 [186] if(tab===3)return [desc(x.name,id+(pending(x)?' · 条款待同步':'')),txt(x.scene),txt(refName(x)),risk(x.risk),action(x.action),unused(x)
+805 [180] if(tab===4)return [desc(x.name,id+' · '+x.agent),txt(x.biz),txt(x.org),count(x.refs,a=>a.m)+' 必须 / '+count(x.refs,a=>!a.m)+' 可选',x
+806 [197] if(tab===5){let g=original(x.gid);return [txt(x.time),desc(x.sys,g.agent),txt(g.name),desc(g.biz,x.target),x.rid?risk(x.risk):'—',
+807 [130] let c=get(x.cid);return [desc(x.msg,id),tag(x.type),desc(c.title,parent(c).name+' · '+c.no),x.channel,x.op,x.time,fbstate(x),ops]}
+808 [312] function searchText(x){return [Object.values(x).filter(y=>typeof y==='string').join(' '),x.conds?.join(' '),x.pid?parent(x).name:x
+809 [15] let filtered=[]
+810 [19] function results(){
+811 [32] let ds=dimensions(),all=arr(tab)
+812 [151] filtered=all.filter(x=>(!drill||drill.fn(x))&&ds.every(([n,f])=>!filters[n]||filters[n]===f(x))&&(!query||searchText(x).includes(q
+813 [174] let gf2=ds.find(([n])=>n===secondary)?.[1],gf=ds.find(([n])=>n===group)?.[1],size=tab===5?15:10,pages=Math.ceil(filtered.length/si
+814 [17] let map=new Map()
+815 [111] for(let x of filtered){let k=gf?gf(x)+(gf2?'　/　'+gf2(x):''):'';if(!map.has(k))map.set(k,[]);map.get(k).push(x)}
+816 [173] if(gf2)map=new Map([...map].sort(([a],[b])=>a.localeCompare(b,'zh-CN')));let tr='',i=0;for(let [k,xs] of map){let j=i;i+=xs.length
+817 [192] if(gf)tr+=`<tr data-a="fold:${[...map.keys()].indexOf(k)}" class="group"><td colspan="${cols[tab].length}">${ico(fold.has(k)?'Chev
+818 [165] if(!fold.has(k))tr+=xs.slice(Math.max(0,(page-1)*size-j),page*size-j).map(x=>`<tr data-a="open:${x.id}">${cells(x).map(c=>`<td>${c
+819 [156] $('#total').textContent=num(filtered.length)+' 条';$('#scope').innerHTML=drill?`<div class="note between">${txt(drill.name)}${link(
+820 [513] $('#result').innerHTML=`<div class="scroll"><table><thead><tr>${cols[tab].map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${t
+821 [35] $('#result')._keys=[...map.keys()]}
+822 [199] function records(name,fn=()=>true,global=false){let id=scope,n=period;go(5,{}, {name:name+' · 近 '+(global?30:n)+' 天'+(!global&&id?
+823 [184] function stat(id){if(tab){scope='';period=30}let x=get(id),data=localCalls().filter(l=>l.n<period&&belongs(l,scope)&&belongs(l,id)
+824 [539] panel(id[0]==='P'?'制度执行情况':'控制情况',`<h1>${txt(x.name)}</h1><p class="muted">近 ${period} 天 · ${scope?txt(get(scope).name):'全部规则组'}</
+825 [239] const docLines=(p,cs=rows(p))=>{let out=[],last='';if(p.intro)out.push({intro:p.intro});for(let c of cs){let chap=(c.pos||'').spli
+826 [425] const originalText=(p,cs=rows(p),focus='',bare=false)=>`<article class="box orig-doc">${bare?'':`<h2 class="orig-title">${txt(p.na
+827 [519] function ruleCard(r,ref){let a=ref?byVer(r,ref.v):r;return `<div class="box"><div class="between">${link(a.v===r.v?'open:'+r.id:'p
+828 [20] function detail(id){
+829 [255] let x=get(id),t=' PCRG'.indexOf(id[0]),s=`<h1>${txt(x.name)}</h1><div class="row mt">${tag(x.id)} ${tag(fmt(x.v),'blue')} ${status
+830 [325] if(t===1){if(x.scene)s+=pair([['生效场景',txt(x.scene)],...Object.entries({biz:'适用业务',target:'管理对象',owners:'责任岗位',risk:'风险等级',from:'生效
+831 [298] s+=pair([['制度类型',x.type],['适用组织',txt(x.org)],['来源',txt(x.src)],['条款数量',cs.length+' 条']])+(n?note(`当前制度有 ${n} 条条款未落地规则　${link('gaps
+832 [18] if(policyTab===0){
+833 [340] if(originEdit===id)s+=`<div class="box orig-edit"><textarea id="originText" aria-label="制度原文">${txt(serialized(x))}</textarea><div
+834 [5] else{
+835 [60] let pr=[...new Set(cs.flatMap(c=>rules(c)).filter(pending))]
+836 [166] s+=`<div class="between mt"><small class="muted">制度原文全文 · ${cs.length} 条条款 · 当前 ${fmt(x.v)}</small><span>${btn('editOrigin:'+id,'编
+837 [119] +(pr.length?note(`有 ${pr.length} 条原子规则关联的条款已更新，待确认后同步：${pr.map(r=>link('edit:'+r.id,txt(r.name))).join('、')}`,true):'')
+838 [36] +originalText(x,cs,policyFocus,true)
+839 [1] }
+840 [1] }
+841 [529] else if(policyTab===1)s+=`<div class="flex mt">${link('edit:'+id,'从原文提取条款')}${link('addc:'+id,'手动添加条款')}</div>`+cs.map(c=>`<div cl
+842 [258] else s+=rs.length?cs.map(c=>{let rr=rules(c);return rr.length?`<h3>${txt(c.no+'　'+c.title)}<small class="muted">　${rr.length} 条规则<
+843 [1] }
+844 [493] if(t===2){let p=parent(x);s+=pair([['所属制度',link('open:'+p.id,txt(p.name)+' '+fmt(p.v))],['对应位置',link('origin:'+p.id+':'+id,txt(x.p
+845 [37] if(t===3){let c=source(x),p=parent(c)
+846 [655] s+=`<p class="mt">${txt(x.desc)}</p>`+pair([['适用场景',x.scene],['风险与建议',risk(x.risk)+' '+action(x.action)],['关联条款',link('trace:'+id,
+847 [679] if(t===4){s+=`<p class="mt">${txt(x.desc)}</p>`+`<div class="flex gr-tools">${btn('aiGroup:'+id,'AI 获取规则','soft','Sparkles')}${btn
+848 [132] let same=t===1&&policyShown===id&&!!$('.body .seg [data-a^="ptab"]');if(t===1)policyShown=id;panel(names[t]+'详情',s,foot,false,same
+849 [23] function callDetail(l){
+850 [21] let g=original(l.gid)
+851 [725] panel('调用详情',`<h1>${txt(l.target)}</h1>${pair([['调用时间',l.time],['调用系统',l.sys],['调用智能体',g.agent],['行为类型',g.biz],['所属组织',l.org],['操作
+852 [0] 
+853 [0] 
+854 [63] const methods=['在线维护','直接上传','AI 解析','外部知识库','第三方系统'],samples=[
+855 [81] ['财务专用章使用细则','第一条 【双人保管】财务专用章与法人名章应由不同人员保管。\n第二条 【支付复核】单笔超过 50 万元的付款须经财务负责人复核。'],
+856 [75] ['供应商合同审核办法','第一条 【准入审核】签约前须完成供应商资质审核。\n第二条 【金额审批】合同金额达到 100 万元时须经总经理审批。'],
+857 [70] ['项目印章领用规范','第一条 【领用登记】领用项目章须登记项目编号。\n第二条 【归还时限】项目结束后 3 个工作日内须交还印章。'],
+858 [67] ['电子签章授权细则','第一条 【授权期限】单次印章授权不得超过 30 天。\n第二条 【离岗收回】人员离岗时应收回全部授权。']]
+859 [72] let draft,editing='',originMethod=0,editMode='',returnForm,originEdit=''
+860 [249] const serialized=p=>{let last='',lines=[p.intro];for(let c of rows(p)){let chap=c.pos.split(' · ')[0];if(chap!==last&&/^第.{1,8}章/.
+861 [36] function policyForm(id='',method=0){
+862 [50] editing=id;originMethod=method;let p=id?get(id):{}
+863 [500] panel(id?'修订制度':'新建制度',`<div class="field"><span>维护方式</span>${sel('method',methods,methods[method])}</div><div id="import"></div>`
+864 [46] $('#content').style.height='224px';methodUI()}
+865 [20] function methodUI(){
+866 [62] originMethod=methods.indexOf(val('method'));let m=originMethod
+867 [439] $('#import').innerHTML=(m===1||m===2?`<div class="box">${fieldFile()}${m===2?field('聊天记录或补充材料','chatraw','','area','粘贴用印要求，每行一条')+
+868 [1] }
+869 [206] function fieldFile(){return '<label class="field"><span>本地文件 · TXT、MD、DOCX、文字版 PDF</span><input type="file" id="file" accept=".txt
+870 [26] async function docxXML(f){
+871 [135] let a=await f.arrayBuffer(),d=new DataView(a),u16=i=>d.getUint16(i,true),u32=i=>d.getUint32(i,true),read=b=>new TextDecoder().deco
+872 [65] let end=a.byteLength-22;while(end>=0&&u32(end)!==0x06054b50)end--
+873 [22] if(end<0)throw Error()
+874 [22] let offset=u32(end+16)
+875 [31] for(let i=0;i<u16(end+10);i++){
+876 [20] let n=u16(offset+28)
+877 [63] if(read(a.slice(offset+46,offset+46+n))==='word/document.xml'){
+878 [100] let loc=u32(offset+42),start=loc+30+u16(loc+26)+u16(loc+28),data=a.slice(start,start+u32(offset+20))
+879 [142] return u16(offset+10)===0?read(data):await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw
+880 [42] offset+=46+n+u16(offset+30)+u16(offset+32)
+881 [1] }
+882 [14] throw Error()}
+883 [35] async function fileText(f){let s=''
+884 [28] if(/\.docx$/i.test(f.name)){
+885 [211] let doc=new DOMParser().parseFromString(await docxXML(f),'application/xml');s=Array.from(doc.getElementsByTagNameNS('*','p'),p=>Ar
+886 [33] }else if(/\.pdf$/i.test(f.name)){

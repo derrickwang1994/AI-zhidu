@@ -1,0 +1,19 @@
+📄 文件: 印控AI制度管理-演示操作与话术.docx
+📏 大小: 39378 bytes
+🔑 MD5:  ec86803631344fecdafabb732dda07e9
+
+⏳ 正在获取上传链接...
+✅ 获取上传链接成功
+
+⏳ 正在上传文件到 COS...
+✅ 文件上传成功 (HTTP 200)
+
+IMPORT_READY
+FILE_KEY:temp/u144115225625623373/import_ec86803631344fecdafabb732dda07e9.docx
+FILE_NAME:印控AI制度管理-演示操作与话术.docx
+FILE_MD5:ec86803631344fecdafabb732dda07e9
+TASK_ID:drivetask_c8853f08ea1b46acada21885b99aef4a
+FILE_SIZE:39378
+
+📋 下一步：调用 manage.async_import 触发导入
+   python3 tencentdocs.py tdoc_call tencent-docs manage.async_import '{"task_id": "drivetask_c8853f08ea1b46acada21885b99aef4a", "file_size": "39378", "file_key": "temp/u144115225625623373/import_ec86803631344fecdafabb732dda07e9.docx", "file_name": "印控AI制度管理-演示操作与话术.docx", "file_md5": "ec86803631344fecdafabb732dda07e9"}'

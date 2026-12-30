@@ -1,0 +1,29 @@
+{
+  "会话标题": "优化契约锁制度AI演示demo原型",
+  "会话ID": "0b891f48-3e2f-4b04-b7e7-1f0dd07332b9",
+  "工作目录": "F:\\agentShare",
+  "原始文件": "C:/Users/Administrator/.workbuddy/projects/f-agentShare/0b891f48-3e2f-4b04-b7e7-1f0dd07332b9.jsonl",
+  "原始文件字节": 8781493,
+  "原始行数": 1605,
+  "开始时间": "2026-12-28 15:21:50",
+  "结束时间": "2026-12-28 19:17:49",
+  "用户消息数": 17,
+  "有效用户轮次": 10,
+  "助手回复数": 12,
+  "工具调用总数": 521,
+  "工具调用分布": {
+    "Bash": 391,
+    "ViewImage": 56,
+    "Write": 34,
+    "Read": 18,
+    "present_files": 6,
+    "Edit": 3,
+    "Grep": 3,
+    "Skill": 3,
+    "WebFetch": 2,
+    "WebSearch": 2,
+    "TaskOutput": 2,
+    "PowerShell": 1
+  },
+  "导出时间": "2026-12-28 19:17:50"
+}

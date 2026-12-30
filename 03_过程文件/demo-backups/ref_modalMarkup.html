@@ -1,0 +1,139 @@
+  <div class="import-mask" id="newPolicyMask">
+    <section class="import-dialog" role="dialog" aria-modal="true" aria-labelledby="newPolicyTitle" style="width:min(1100px,96vw);max-height:min(92vh,900px);">
+      <div class="import-head"><div><div class="import-title"><span class="ai-avatar" style="background:#eef4ff;" id="newPolicyIcon">✎</span><span id="newPolicyTitle">新建制度</span></div><div class="import-subtitle" id="newPolicySubtitle">选择制度生成方式：直接维护、AI解析、法律规章制度，或第三方知识库</div></div><button class="import-close" id="newPolicyClose">×</button></div>
+      <div class="import-body">
+        <div class="np-methods" id="npMethods">
+          <button class="np-method active" type="button" data-method="manual"><span class="m-ico">✎</span><b>直接维护</b><span>手动填写或上传文件提取正文，保存即生效</span></button>
+          <button class="np-method" type="button" data-method="parse"><span class="m-ico">⇪</span><b>AI解析</b><span>一次上传多份文件/图片，提取制度与规则</span></button>
+          <button class="np-method" type="button" data-method="law"><span class="m-ico">§</span><b>法律规章制度</b><span>引用现行法律法规与监管要求生成制度</span></button>
+          <button class="np-method" type="button" data-method="kb"><span class="m-ico">▤</span><b>第三方知识库</b><span>根据同步到知识库的内容一次新增 4 份制度与规则</span></button>
+        </div>
+        <!-- 方式一：直接维护（唯一需要手动设置生效场景的方式） -->
+        <div class="np-stage active" id="npStageManual">
+          <input type="file" id="npManualFileInput" hidden accept=".docx,.pdf,.txt,.md" />
+          <div class="np-upload" id="npManualUpload">
+            <div class="document-icon">▤</div>
+            <div class="np-upload-info"><b id="npManualFileName">上传制度文件直接录入正文</b><span>支持 .docx / .txt / .md / .pdf，AI 提取正文后填入下方表单，可继续编辑再保存（不生成规则）</span></div>
+            <button class="btn btn-primary btn-sm" id="npManualPickFile" type="button">上传文件</button>
+          </div>
+          <div class="np-progress" id="npManualProgress">
+            <div class="np-progress-txt"><span id="npManualStageText">AI 正在读取文档内容…</span><span id="npManualPct">0%</span></div>
+            <div class="np-progress-track"><div class="np-progress-fill" id="npManualFill"></div></div>
+          </div>
+          <div class="np-form" style="margin-top:12px;">
+            <label class="np-field"><span>制度名称 <i>*</i></span><input class="ai-input" id="npName" placeholder="如：印章外带与异地用印管理办法" /></label>
+            <label class="np-field"><span>适用范围（组织架构）</span><button type="button" class="btn btn-sm" id="npPickScope" style="text-align:left;width:100%;height:35px;" data-scope-label="总部及下属单位">总部及下属单位　<span style="float:right;color:#347ddc;">选择 ▸</span></button></label>
+            <label class="np-field"><span>制度层级</span><select class="ai-input" id="npLevel"><option>集团制度</option><option>专项制度</option><option>分支机构制度</option></select></label>
+            <label class="np-field"><span>生效场景 <i>*</i></span><select class="ai-input" id="npScene"><option>文件管理</option><option selected>印章管理</option><option>签署管理</option><option>通用管理</option></select></label>
+            <label class="np-field"><span>适用业务</span><input class="ai-input" id="npBiz" placeholder="如：印章刻制、保管、用印审批与外带" /></label>
+            <label class="np-field"><span>管理对象</span><input class="ai-input" id="npTarget" placeholder="如：实体印章、电子印章、智能印章设备" /></label>
+            <label class="np-field"><span>责任岗位</span><input class="ai-input" id="npOwners" placeholder="多个岗位用顿号分隔，如：归口管理部门、印章专管员" /></label>
+            <label class="np-field"><span>风险等级</span><select class="ai-input" id="npRisk"><option value="高">高风险</option><option value="中" selected>中风险</option><option value="低">低风险</option></select></label>
+            <label class="np-field"><span>生效时间</span><input class="ai-input" id="npFrom" type="date" /></label>
+            <label class="np-field"><span>失效时间</span><input class="ai-input" id="npTo" type="date" /><em class="np-field-tip">留空表示长期有效</em></label>
+            <label class="np-field" style="grid-column:1 / -1;"><span>审批条件</span><input class="ai-input" id="npApproval" placeholder="如：经部门负责人审核、归口管理部门审批通过后方可用印" /></label>
+            <label class="np-field" style="grid-column:1 / -1;"><span>禁止事项</span><input class="ai-input" id="npBan" placeholder="多项禁止事项用分号分隔，如：空白文件用印；未经审批用印；超范围用印" /></label>
+            <label class="np-field" style="grid-column:1 / -1;"><span>例外处理</span><input class="ai-input" id="npException" placeholder="如：紧急用印可先经有权审批人同意，事后 2 个工作日内补办审批" /></label>
+            <label class="np-field"><span>制度内容</span><textarea class="ai-input" id="npDesc" rows="14" placeholder="填写制度正文（章节条款）、管理要求与注意事项" style="height:min(28vh,250px);padding:10px 12px;resize:vertical;line-height:1.7;font-size:13px;"></textarea></label>
+          </div>
+          <div class="import-footer" style="margin-top:16px;"><button class="btn btn-primary" id="npEdit" style="display:none;">编辑制度内容</button><button class="btn btn-primary" id="npSave">保存并生效</button></div>
+        </div>
+
+        <!-- 方式二：AI解析（合并统一入口：一次上传多份文件/图片，或粘贴聊天记录） -->
+        <div class="np-stage" id="npStageParse">
+          <div class="np-ai-summary np-ai-upload" id="npParseDrop">
+            <div class="np-ai-summary-text"><b>✦ AI 解析：</b>支持一次上传多份制度文件（.docx / .doc / .pdf / .txt）与图片（聊天截图、扫描件、制度照片），支持选择或拖拽上传，可多次追加；AI 逐份识别条款与用印约定，汇总生成制度与配套规则，生效场景自动识别。</div>
+            <button class="btn btn-primary btn-sm" id="npPickFiles" type="button">⇪ 上传文件 / 图片</button>
+            <input type="file" id="npParseFileInput" hidden multiple accept=".doc,.docx,.pdf,.txt,.png,.jpg,.jpeg,.webp" />
+          </div>
+          <div class="np-parse-picked" id="npParsePicked" hidden><span id="npParseFileTitle"></span></div>
+          <div class="np-file-chips" id="npParseFiles"></div>
+          <div class="np-progress" id="npParseProgress">
+            <div class="np-progress-txt"><span id="npParseStageText">AI 正在读取上传材料…</span><span id="npParsePct">0%</span></div>
+            <div class="np-progress-track"><div class="np-progress-fill" id="npParseFill"></div></div>
+          </div>
+          <div class="np-stage-footer" id="npParseFooter"><button class="btn btn-primary" id="npParseStart" type="button">✦ 开始 AI 解析并生成制度与规则</button></div>
+          <div class="np-preview" id="npParseDraft" style="display:none;">
+            <div class="np-preview-head"><b>✦ AI 解析结果 · 可直接修改制度名称</b><span id="npParseDraftCount">共 9 条规则 · 置信度 98%</span></div>
+            <div class="np-preview-body">
+              <label>制度名称</label>
+              <input class="ai-input" id="npParseName" style="width:100%;" value="多源制度与用印规则汇编 V1.0" />
+              <div class="parsed-rule-list" id="npParseRules" style="margin-top:10px;"></div>
+              <div class="np-auto-scene"><b>✦ 生效场景（AI 自动识别）</b><span class="scene-pill scene-seal" id="npParseAutoScene">印章管理</span><em>由 AI 根据上传材料与文本自动归类，无需手动设置</em></div>
+            </div>
+            <div class="np-result-grid"><div class="np-result-card"><span>解析来源</span><b id="npParseSrcCount">3 份材料</b></div><div class="np-result-card"><span>将新增规则</span><b id="npParseRuleCount">9 条</b></div><div class="np-result-card"><span>制度版本</span><b>V1.0</b></div></div>
+            <div class="np-stage-footer"><button class="btn" id="npParseBack">重新解析</button><button class="btn btn-primary" id="npParseConfirm">确认生成制度与规则</button></div>
+          </div>
+        </div>
+
+        <!-- 反馈与 AI 建议（由页面顶部「查看反馈与 AI 建议」独立打开） -->
+        <div class="np-stage" id="npStageSupplement">
+          <div class="np-fb-section-head"><b>✉ 反馈与 AI 建议<span class="fb-badge" id="drawerFbCount">9</span></b><span>接收其他用户反馈与 AI 基于近期印章管理、使用情况生成的制度优化建议，支持刷新获取最新内容并快速调整规则</span></div>
+          <div class="risk-hit-banner" id="riskHitBanner" style="display:none;">
+            <div><b>✦ AI 回溯命中 1 枚风险印章</b><span>黄埔公司-发票专用章（管理员与签章人同为「李四」· 印章角色人员互斥 · 高危），已生成印章风险记录</span></div>
+            <button class="btn btn-primary btn-sm" id="gotoRiskList" type="button">进入风险列表 ›</button>
+          </div>
+          <section class="panel" style="margin-top:10px;">
+            <div class="toolbar"><input class="search" id="fbSearch" placeholder="搜索反馈主题、建议或关联制度" /><select class="select" id="fbType"><option>全部来源与类型</option><option>AI 优化建议</option><option>用户反馈</option><option>待处理</option><option>已处理</option><option>已忽略</option></select><span class="toolbar-spacer"></span><span class="fb-sync-time" id="fbSyncTime"></span><button class="btn btn-primary btn-sm" id="btnRefreshFb" type="button">↻ 刷新</button></div>
+            <div class="rules-table-wrap"><table class="data-table"><thead><tr><th>来源</th><th>反馈主题 / 制度优化建议</th><th>关联制度</th><th>反馈人 / 生成时间</th><th>处理状态</th><th>操作</th></tr></thead><tbody id="fbRows"></tbody></table></div>
+            <div class="pager" id="fbPager"></div>
+          </section>
+        </div>
+
+        <!-- 方式四：法律规章制度（输入法律法规名称或条款，或点选快捷法规） -->
+        <div class="np-stage" id="npStageLaw">
+          <div class="np-ai-summary"><b>✦ 法律规章制度库：</b>输入现行有效的法律、行政法规名称，也可点选下方快捷法规；AI 依据法规提取与公司用印、签署、文件管理相关的条款，生成公司制度与配套执行规则。</div>
+          <div class="np-form" style="grid-template-columns:1fr; gap:0; margin-top:12px;">
+            <label class="np-field"><span>法律法规名称 <i>*</i></span><input class="ai-input" id="npLawText" placeholder="输入法律法规名称，如：《中华人民共和国数据安全法》" style="height:36px;padding:0 12px;" /></label>
+          </div>
+          <div class="np-chips" id="npLawOptions">
+            <button class="np-chip active" type="button" data-law="esign" title="《中华人民共和国电子签名法》">《电子签名法》</button>
+            <button class="np-chip" type="button" data-law="civil" title="《中华人民共和国民法典》（合同编）">《民法典·合同编》</button>
+            <button class="np-chip" type="button" data-law="seal" title="《国务院关于国家行政机关和企业事业单位社会团体印章管理的规定》">《印章管理规定》</button>
+            <button class="np-chip" type="button" data-law="invoice" title="《中华人民共和国发票管理办法》">《发票管理办法》</button>
+          </div>
+          <div class="np-progress" id="npLawProgress">
+            <div class="np-progress-txt"><span id="npLawStageText">AI 正在检索法规条款…</span><span id="npLawPct">0%</span></div>
+            <div class="np-progress-track"><div class="np-progress-fill" id="npLawFill"></div></div>
+          </div>
+          <div class="np-stage-footer"><button class="btn btn-primary" id="npLawGenerate" type="button">✦ 引用法规生成制度</button></div>
+          <div class="np-preview" id="npLawDraft" style="display:none;">
+            <div class="np-preview-head"><b>✦ 法规转化草案 · 可修改制度名称</b><span id="npLawDraftCount">共 3 条规则</span></div>
+            <div class="np-preview-body">
+              <label>制度名称</label>
+              <input class="ai-input" id="npLawName" style="width:100%;" value="电子签名与电子印章合规管理办法 V1.0" />
+                <div class="parsed-rule-list" id="npLawRules" style="margin-top:10px;"></div>
+                <div class="np-auto-scene"><b>✦ 生效场景（AI 自动识别）</b><span class="scene-pill scene-sign" id="npLawAutoScene">签署管理</span><em>由 AI 根据法规条款自动归类，无需手动设置</em></div>
+              </div>
+            <div class="np-stage-footer"><button class="btn" id="npLawBack">重新输入法规</button><button class="btn btn-primary" id="npLawConfirm">确认生成制度与规则</button></div>
+          </div>
+        </div>
+
+        <!-- 方式五：第三方知识库 -->
+        <div class="np-stage" id="npStageKb">
+          <div class="np-kb-merged" id="npKbMerged">
+            <b>已同步知识库（4 个来源）</b>
+            <p>知识库与业务系统每天自动同步至平台，也可随时选择手动同步获取最新内容；同步后 AI 按来源分别新增制度与对应规则，并在制度列表中自动标注来源与生效场景。</p>
+            <div class="np-kb-src-list">
+              <span class="np-kb-src">▤ 知识库（集团法务知识库）</span>
+              <span class="np-kb-src">▤ 知识库（ima 企业合规知识库）</span>
+              <span class="np-kb-src">▣ 业务系统（E10）</span>
+              <span class="np-kb-src">▣ 业务系统（OA）</span>
+            </div>
+          </div>
+          <div class="np-progress" id="npKbProgress">
+            <div class="np-progress-txt"><span id="npKbStageText">正在手动同步 4 个知识库来源…</span><span id="npKbPct">0%</span></div>
+            <div class="np-progress-track"><div class="np-progress-fill" id="npKbFill"></div></div>
+          </div>
+          <div class="np-stage-footer"><button class="btn btn-primary" id="npKbGenerate" type="button">↻ 手动同步</button></div>
+          <div class="np-preview" id="npKbDraft" style="display:none;">
+            <div class="np-preview-head"><b>✦ 手动同步结果 · 4 份制度与对应规则</b><span id="npKbDraftCount">共 4 份制度 · 12 条规则</span></div>
+            <div class="np-preview-body">
+              <div class="np-kb-draft-list" id="npKbDraftList"></div>
+            </div>
+            <div class="np-stage-footer"><button class="btn" id="npKbBack">重新同步</button><button class="btn btn-primary" id="npKbConfirm">确认添加 4 份制度与规则</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>

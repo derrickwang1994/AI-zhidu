@@ -1,0 +1,16 @@
+# overwrite_doc_with_html
+
+用 HTML 内容整篇覆盖一个已存在的腾讯文档（DOC）。传入 base64 编码后的 HTML 字符串，服务端自动解码并完成 HTML→DOCX→关键帧 的转换，通过 File.Cover 入口整篇覆盖原文档内容（生成新关键帧并推进版本，旧版本仍可在历史中查看）。典型场景：把已经创建但内容为空 / 排版不佳的文档，用 AI 重新生成的高质量 HTML 整篇刷新。
+
+参数（✓=必填，调用前按此传参，勿猜）：
+  [✓] base64_html_text (string): base64 编码后的 HTML 字符串（必填）。客户端需先将原始 HTML 进行标准 base64 编码后传入，服务端解码后转为 docx 走 ImportDoc 链路还原为文档关键帧
+  [ ] chart_manifest_id (string): 同文档 convert_to_html 返回的图表快照；必须同时传明确 version_info.base_version
+  [ ] chart_source_file_id (string): 有读取权限的源文档 ID；同文档沿导出版本校验，跨文档克隆附件
+  [ ] chart_source_version_info (object): 跨文档保图时必须给源导出版本 base_version，is_latest=false
+  [ ] file_id (string): 文档唯一标识符，与 file_url 二选一
+  [ ] file_url (string): 腾讯文档的文档链接，与 file_id 二选一
+  [ ] keep_header_footer (boolean): 是否保留原文档的页眉页脚（v1 暂未实现，预留字段；当前实现一律按 false 处理）
+  [ ] title (string): 新文档标题（v1 暂未实现，预留字段；当前实现保留原文档标题）
+  [ ] version_info (object): 版本控制参数（可选）
+
+★ 用 tdoc_call 调用时，arguments 必须严格按以上参数定义传入；需要原始 JSON Schema 加 --raw。

@@ -1,0 +1,14 @@
+# create_doc_with_html
+
+用 HTML 内容创建一篇新的腾讯文档，支持完整 CSS 排版（DOC）。传入 base64 编码后的 HTML 字符串，服务端自动解码并完成 HTML→DOCX→关键帧 的转换，落库为新文档。
+
+参数（✓=必填，调用前按此传参，勿猜）：
+  [✓] base64_html_text (string): base64 编码后的 HTML 字符串（必填）。客户端需先将原始 HTML 进行标准 base64 编码后传入，服务端解码后转为 docx 走 ImportDoc 链路还原为文档关键帧
+  [ ] chart_manifest_id (string): 源文档 convert_to_html 返回的图表快照
+  [ ] chart_source_file_id (string): 有读取权限的源文档 ID；服务端克隆图表与附件
+  [ ] chart_source_version_info (object): 必须显式指定源导出版本 base_version，is_latest=false
+  [ ] file_name (string): 文件名（可选）。仅用于推导标题的 fallback，不影响落库
+  [ ] parent_id (string): 目标父文件夹的真实 ID（可选）。为空时使用个人根目录。
+  [ ] title (string): 文档标题（可选）。为空时使用 file_name 去扩展名，都为空则使用"无标题文档"
+
+★ 用 tdoc_call 调用时，arguments 必须严格按以上参数定义传入；需要原始 JSON Schema 加 --raw。

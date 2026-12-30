@@ -1,0 +1,1 @@
+{"jsonrpc": "2.0", "id": 1, "result": {"content": [{"type": "text", "text": "{\"edit_result\":{\"new_version\":1,\"trace_id\":\"ef514152158f3d85f4825ec5126e8d8d\"},\"trace_id\":\"ef514152158f3d85f4825ec5126e8d8d\"}"}], "structuredContent": {"edit_result": {"new_version": 1, "trace_id": "ef514152158f3d85f4825ec5126e8d8d"}}}}

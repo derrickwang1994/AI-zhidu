@@ -1,0 +1,203 @@
+110 [16] function seed(){
+111 [47] let d={p:[],c:[],r:[],g:[],f:[],log:[],seq:100}
+112 [39] function policy(name,l,rows,org='全集团'){
+113 [144] let p={id:'P'+(d.p.length+1),name,type:levels[l],org,v:1,on:true,src:['在线维护','直接上传','外部知识库','第三方系统'][d.p.length%4],hist:[],intro:''};d.p.push(p)
+114 [54] rows.forEach(([title,body,rn,cond,s=0,h='高',a=2],i)=>{
+115 [145] let c={id:'C'+(d.c.length+1),pid:p.id,no:'第'+('一二三四五六七八九'[i])+'条',name:title,title,body,pos:'正文 · 第 '+(i+1)+' 段',v:1,on:true,hist:[]};d.c.push(c)
+116 [168] if(rn)d.r.push({id:'R'+(d.r.length+1),name:rn,desc:body,cid:c.id,cv:1,pv:1,scene:scenes[s],conds:cond.split('|'),join:'全部满足',risk:h,action:acts[a],on:true,v:1,h
+117 [2] })
+118 [1] }
+119 [26] policy('印章外带与异地用印管理办法',2,[
+120 [101] ['外带申请时限','因异地签约、银行开户等确需外带印章的，申请人须提前 2 个工作日提交外带申请单。','外带申请提前量校验','申请类型为印章外带|距外带日期不足 2 个工作日',1,'中',3],
+121 [74] ['外带审批','须经印章管理员初审、单位负责人复核、集团印章管理部门批准后方可外带。','外带三级审批完整性','存在任一审批节点未通过',1],
+122 [67] ['双人同行','外带印章实行双人同行，监印人须现场监督，不得由用印人兼任。','监印人与用印人分离','监印人与用印人为同一人'],
+123 [77] ['现场留痕','异地用印须逐份登记台账，同步上传文件影像与现场照片备查。','异地用印影像完整性','存在缺失的文件影像或现场照片',2,'中',1],
+124 [39] ['归还核销','外带印章须当日归还，并在 1 个工作日内完成台账核销。'],
+125 [44] ['异常上报','发生印章遗失、损毁或超范围用印时，须立即上报集团印章管理部门。']])
+126 [24] policy('印章管理制度（通用版）',0,[
+127 [64] ['禁止空白用印','严禁在空白纸张、空白合同或内容填写不全的文件上用印。','空白文件用印拦截','待用印页为空白页',2],
+128 [72] ['审批一致性','实际用印文件须与审批通过的文件一致，严禁夹页、换页或替换。','审批文件一致性比对','审批稿与用印稿内容存在差异',2],
+129 [74] ['合同章用途','合同专用章仅用于对外签订的合同、协议及附件。','合同章使用范围校验','印章类型为合同专用章|文件不属于合同、协议或附件'],
+130 [51] ['权限核验','未经审批或超越授权范围不得用印。','用印授权有效性','申请人无有效用印权限'],
+131 [59] ['用印登记','用印人须填写完整的用途和用印份数。','用印登记要素检查','用途或份数为空',1,'低',1]])
+132 [26] policy('电子签署与合同审批管理办法',0,[
+133 [61] ['签约授权','签署前须核验相对方主体与授权材料。','签署主体授权核查','授权材料无法自动核实',1,'中',3],
+134 [52] ['双重审批','对外合同须完成业务与法务双审批。','合同双审批校验','业务或法务审批缺失',1],
+135 [60] ['证书有效性','签署完成后须校验时间戳与证书有效性。','签署证书有效期校验','签署时间不在证书有效期内',2],
+136 [30] ['变更管理','合同变更或解除须重新发起签署流程。']])
+137 [24] policy('文件用印与归档管理办法',0,[
+138 [72] ['归档时限','盖章文件须在 3 个工作日内完成归档。','用印文件归档时效','用印已超过 3 个工作日|文件尚未归档',2,'中',3],
+139 [58] ['归档关联','归档文件须关联业务编号与用印台账。','归档业务编号检查','未填写业务编号',2,'低',1],
+140 [64] ['骑缝章','多页纸质文件须加盖骑缝章。','多页文件骑缝章核验','文件超过 1 页|未检测到骑缝章',2,'中',3]])
+141 [25] policy('涉密文件用印保密管理规定',2,[
+142 [54] ['保密审查','涉密文件用印须经保密责任人审批。','保密审批节点检查','涉密文件未经保密审批',1],
+143 [57] ['下载限制','涉密文件盖章后须限制下载与转发权限。','涉密文件下载权限检查','允许无权限人员下载',2],
+144 [36] ['独立归档','涉密文件用印记录须单独归档留存。']],'集团总部')
+145 [24] policy('印章刻制与备案管理规范',2,[
+146 [61] ['刻制审批','新刻制印章须由单位负责人审批并报集团复核。','新刻制印章审批检查','单位审批或集团复核缺失',1],
+147 [59] ['定点刻制','印章须在公安备案定点单位刻制。','刻制单位资质校验','无法核实刻制单位资质',0,'中',3],
+148 [69] ['备案归档','印章备案资料须在 5 个工作日内归档。','备案归档提醒','备案超过 5 个工作日|资料未归档',2,'低',1]])
+149 [23] policy('分支机构印章管理细则',1,[
+150 [59] ['印章保管','分支机构印章须由专职管理员保管。','分支机构保管人核查','未配置专职管理员',0,'中',3],
+151 [38] ['交接登记','保管人变更后须及时登记交接信息。']],'华东区域公司')
+152 [23] policy('劳动合同签署管理规范',2,[
+153 [54] ['实名签署','劳动合同须由员工本人实名签署。','劳动合同实名核验','实名信息与员工信息不符',1],
+154 [75] ['续签提醒','劳动合同须在到期前 30 天发起续签确认。','续签发起时间检查','距到期不足 30 天|尚未发起续签确认',1,'中',3]])
+155 [57] function group(name,rs,seal,biz,file,agent,ex,org='全集团'){
+156 [268] d.g.push({id:'G'+(d.g.length+1),name,desc:`对${biz}环节执行${name}，记录校验结果与处置方式。`,refs:rs.map(r=>({id:'R'+Math.abs(r),v:1,m:r>0})),org,seal,biz,file,agent,ex:policies
+157 [64] group('合同签署合规审查',[10,11,7,-6],'合同专用章','合同签署','商务合同','合同审查智能体',1)
+158 [55] group('日常用印风险控制',[5,8,-9],'公章','日常用印','公文','用印风控智能体',2)
+159 [66] group('印章外带审批校验',[1,2,3,-4],'公章、合同专用章','外带审批','外带申请单','外带审批智能体',2)
+160 [62] group('用印文件归档检查',[13,14,-15],'全部印章','用印归档','纸质文件','文件归档智能体',1)
+161 [66] group('涉密文件用印审查',[16,17,-5],'公章','涉密用印','涉密文件','保密审查智能体',0,'集团总部')
+162 [64] group('印章刻制与备案审核',[18,19,-20],'全部印章','刻制备案','刻制申请单','印章管理智能体',2)
+163 [61] group('劳动合同签署核验',[22,12],'合同专用章','劳动合同签署','劳动合同','人事合规智能体',0)
+164 [66] group('分支机构印章保管检查',[21],'全部印章','印章保管','保管台账','印章管理智能体',0,'华东区域公司')
+165 [51] function snap(x){let {hist,...v}=x;return clone(v)}
+166 [30] let p=d.p[0],c=d.c[0],r=d.r[0]
+167 [135] p.hist=[{...snap(p),rows:d.c.filter(x=>x.pid===p.id).map(snap)}];p.v=2;c.hist=[snap(c)];c.v=2;c.body=c.body.replace('银行开户','银行开户、政务办理')
+168 [69] let r2=d.r[5];r2.hist=[snap(r2)];r2.v=2;r2.conds=['审批稿与用印稿正文或附件存在差异']
+169 [337] ;[[2,0,'跨周末提交申请时，提前天数按自然日还是工作日计算？'],[0,5,'附件仅增加页码也触发了文件差异，请核实。'],[3,13,'归档扫描件中的业务编号未被识别。'],[4,2,'监印人校验引用了外带时限条款。'],[1,4,'附件中的空白签章页未被拦截。']].forEach(([t,i,msg],j)
+170 [145] d.log=[['制度修订',p.name+' · V2.0，第一条调整适用事项'],['原子规则更新',r2.name+' · V2.0，增加附件比对']].map(([type,msg],i)=>({type,msg,time:date(i+1)+' 09:30',op:'林悦'}))
+171 [9] return d}
+172 [71] let db;try{db=JSON.parse(localStorage.getItem(key))}catch{}db ||=seed()
+173 [763] const get=id=>db[id[0].toLowerCase()].find(o=>o.id===id),parent=c=>get(c.pid),source=r=>get(r.cid),rows=p=>db.c.filter(c=>c.pid===p.id&&!c.deleted),rules=c=>db.
+174 [166] function save(type,msg){db.log.unshift({time:now(),op:who(),type,msg});try{localStorage.setItem(key,JSON.stringify(db))}catch{toast('浏览器存储不可用，本次修改仅在当前页面有效')}ren
+175 [78] function revise(x,patch){x.hist.unshift(snap(x));Object.assign(x,patch);x.v++}
+176 [81] const initial=seed(),original=id=>initial[id[0].toLowerCase()].find(o=>o.id===id)
+177 [21] function callsData(){
+178 [188] let s=1527,rand=()=>((s=s*16807%2147483647)/2147483647),all=[],vol=[322,356,301,332,410,374,302,349,423,475,396,349,402,365,462,522,477,426,379,407,489,549,491,
+179 [22] for(let n=0;n<60;n++){
+180 [62] let size=n<30?vol[29-n]:Math.floor(vol[59-n]*(.66+rand()*.39))
+181 [24] for(let j=size;j>0;j--){
+182 [387] let t=rand(),g=initial.g[[.3,.52,.66,.77,.85,.92,.97,1].findIndex(x=>t<x)],rs=g.refs.filter(a=>a.m||rand()<.6).map(a=>byVer(original(a.id),a.v)),hit=rand()<(n<3
+183 [204] let a=hit?rule.action:'通过',sys=({G1:'合同管理系统',G2:'印控平台',G3:'OA 系统',G4:'档案系统',G7:'人事系统'})[g.id]||'印控平台',time=date(n)+' '+new Date((8*3600+Math.floor((n?36000:1800
+184 [253] all.push({id:'L'+all.length,n,time,sys,gid:g.id,rs:rs.map(r=>r.id),rid:hit?rule.id:'',org,op,exc,action:a,risk:hit?rule.risk:'无',target:({G1:'采购合同',G2:'集团公章',G3
+185 [2] }}
+186 [11] return all}
+187 [275] const calls=callsData(), dispos=['人工复核','阻断','修改','例外审批'],dis=l=>l.exc?'例外审批':l.action, belongs=(l,id)=>!id||(id.startsWith('G')?l.gid===id:l.rs.some(i=>origina
+188 [0] 
+189 [0] 
+190 [231] let secondary='',tab=Math.max(0,tabs.indexOf(decodeURIComponent(location.hash.slice(1)))),period=30,scope='',chart=0,rank=0,query='',filters={},group='',page=1,
+191 [67] const main=$('#main'),mask=$('#mask'),body=$('.body'),tip=$('.tip')
+192 [140] function toast(s){clearTimeout(timer);$('#toast').hidden=false;$('#toast').textContent=s;timer=setTimeout(()=>$('#toast').hidden=true,3000)}
+193 [106] function close(){stack=[];current=null;mask.hidden=true;document.body.style.overflow='';body.innerHTML=''}
+194 [63] function panel(title,content,foot='',wide=false,replace=false){
+195 [22] if(current&&!replace){
+196 [107] let parts=[$('.head'),body,$('.foot')].map(el=>[el,[...el.childNodes],el.hidden]),wide=$('aside').className
+197 [133] stack.push([()=>{for(let [el,nodes,h] of parts){el.replaceChildren(...nodes);el.hidden=h}$('aside').className=wide},body.scrollTop])}
+198 [320] current=()=>{mask.hidden=false;document.body.style.overflow='hidden';$('aside').className=wide?'wide':'';$('.head').innerHTML=(stack.length?icon('back','ArrowLe
+199 [10] current()}
+200 [101] function back(){if(!stack.length)return close();let [f,y]=stack.pop();current=f;f();body.scrollTop=y}
+201 [285] function go(n,fs={},d=null){if(+n===2)n=1;close();moduleId=4;remember();tab=Number(n);filters=fs;query=group=secondary='';page=1;fold.clear();drill=d;history.re
+202 [178] const pendingF=()=>db.f.filter(f=>f.status!=='已处理'),arr=n=>[null,db.p,db.c.filter(c=>!c.deleted),db.r,db.g,localCalls().filter(l=>l.n<30),db.f][n],count=(a,f)=>
+203 [0] 
+204 [433] const people=[['旗开得胜股份有限公司','周宇宙','集团总部 · 综合管理部'],['华东区域公司','林悦','华东区域公司 · 行政部'],['华南区域公司','陈晨','华南区域公司 · 法务部']],roles=[['all','全部菜单'],['policyAdmin','制度管理员'],[
+205 [138] let policyTab=0,policyFocus='',policyShown='',activeSeals=false,org=0,role='policyAdmin',moduleId=4,sealOpen=false,compact=innerWidth<=900
+206 [257] try{let x=JSON.parse(sessionStorage.getItem(key+'shell'));if(x){if(people[x.org])org=x.org;if(roles.some(a=>a[0]===x.role))role=x.role;if(innerWidth>900)compact
+207 [47] if(role==='sealAdmin'&&moduleId===4)moduleId=10
+208 [21] sealOpen=moduleId>=10
+209 [112] function remember(){try{sessionStorage.setItem(key+'shell',JSON.stringify({org,role,moduleId,compact}))}catch{}}
+210 [158] const who=()=>people[org][1],company=()=>people[org][0],roleName=()=>roles.find(a=>a[0]===role)[1],localCalls=()=>org?calls.filter(l=>l.org===company()):calls
+211 [127] function sealState(){db.seals??={};return db.seals[org]??={stage:'待审批',manager:'李四',signer:'李四',applicant:'王芳',candidate:'张伟'}}
+212 [20] function drawRail(){
+213 [49] document.body.classList.toggle('compact',compact)
+214 [71] $('#hamburger').innerHTML=icon('collapse','Menu',compact?'展开菜单':'收起菜单')
+215 [17] let s=sealState()
+216 [42] $('#menu').innerHTML=sections.map((t,i)=>{
+217 [67] if(role==='policyAdmin'&&i!==4||role==='sealAdmin'&&i!==3)return ''
+218 [199] let b=btn('menu:'+i,`<span>${t}</span>`+(i===3?`<span class="right">${ico(sealOpen?'ChevronDown':'ChevronRight',14)}</span>`:''),moduleId===i||i===3&&moduleId>=
+219 [222] if(i===3&&sealOpen)b+=sealTitles.map((title,j)=>btn('menu:'+(10+j),`<span>${title}</span>`+((j===2&&s.stage==='待审批'||j===3&&s.stage!=='已通过')?'<span class="badge
+220 [20] return b}).join('')}
+221 [17] function shell(){
+222 [10] drawRail()
+223 [60] $('#identity').innerHTML=opt(people.map(([s],i)=>[i,s]),org)
+224 [52] $('#identity').title='切换身份 · '+company()+' / '+who()
+225 [70] $('#roleSelect').innerHTML=opt(roles.map(([k,v])=>[k,'演示角色：'+v]),role)
+226 [193] let policy=moduleId===4,seal=moduleId>=10,unread=(role!=='policyAdmin'&&sealState().stage!=='已通过')||(role!=='sealAdmin'&&(pendingF().length||db.r.some(pending)|
+227 [307] $('#tools').innerHTML=icon('quick','Zap','快速入口')+icon('tasks','SquareCheck','待办事项')+btn('messages','','ico'+(unread?' unread':''),'Bell','aria-label="消息通知" titl
+228 [24] $('#nav').hidden=!policy
+229 [91] $('#pageTitle').textContent=policy?'公司制度管理':seal?sealTitles[moduleId-10]:sections[moduleId]
+230 [152] $('#subTitle').textContent=policy?(org?'集团共享制度库 · 运行数据按'+company()+'统计':'统一管理公司制度与可执行规则，覆盖文件管理、印章管理、签署管理和流程管理'):company()+'　/　'+(seal?'印章管控':roleName())
+231 [183] $('#pageActions').innerHTML=policy?btn('ask','AI 查询 <kbd>Ctrl K</kbd>','ask','Sparkles')+(tab!==1?btn('new:1','新建制度','primary','Plus'):''):seal?btn('tasks','待办事
+232 [77] $('#intro').hidden=policy;document.title=$('#pageTitle').textContent+' · 契约锁'
+233 [1] }
+234 [32] function switchContext(which,v){
+235 [25] close();activeSeals=false
+236 [174] if(which==='role'){role=v;if(role==='sealAdmin'&&innerWidth>900)compact=false;if(role==='sealAdmin')moduleId=10;else if(role==='policyAdmin')moduleId=4;sealOpen
+237 [40] else{org=+v;scope='';chat=[];lastIds=[]}
+238 [10] remember()
+239 [52] if(moduleId===4)go(tab);else{render();scrollTo(0,0)}
+240 [66] toast(which==='role'?'演示角色已切换为'+roleName():who()+' · '+company())}
+241 [40] function selectMenu(i,onlyActive=false){
+242 [30] close();activeSeals=onlyActive
+243 [103] if(i===3){if(compact){compact=false;sealOpen=true}else sealOpen=!sealOpen;remember();return drawRail()}
+244 [31] if(innerWidth<=900)compact=true
+245 [22] if(i>=10)sealOpen=true
+246 [38] let was=moduleId;moduleId=i;remember()
+247 [33] if(i===4)return go(was===4?0:tab)
+248 [23] render();scrollTo(0,0)}
+249 [207] const shortcuts=items=>`<div class="moduleList">${items.map(([a,i,s,n])=>btn(a,`<span>${html(s)}</span>`+(n!==undefined?`<b class="right">${n}</b>`:'')+ico('Che
+250 [19] function profile(){
+251 [617] panel('个人信息',`<div class="account"><div class="av">${who().slice(-2)}</div><div><h2>${who()}</h2><p class="muted">${people[org][2]}</p></div></div>`+pair([['当前组
+252 [27] function shortcutsPanel(k){
+253 [77] let seal=role!=='policyAdmin',policy=role!=='sealAdmin',s=sealState(),list=[]
+254 [249] if(k==='quick')list=[...(policy?[['new:1','FilePlus','新建制度'],['ask','Sparkles','AI 查询'],['go:1','ListTree','查看制度条款'],['go:5','History','查看调用记录'],['feedback','Me
+255 [417] if(k==='tasks')list=[...(policy?[['todo:0','FileText','未落地条款',count(db.c,unmet)],['todo:1','Boxes','未应用原子规则',count(db.r,unused)],['todo:2','GitCompareArrows','待
+256 [396] if(k==='messages')list=[...(seal?[['sealInfo:0','Stamp',sealName(0)+' · '+(s.stage==='已通过'?'风险已解除':'印章角色人员互斥')]]:[]),...(policy?[...pendingF().map(x=>['open:'+x
+257 [161] if(k==='other')list=[['profile','UserRound','个人信息与身份切换'],...(policy?[['audit','History','变更历史']]:[]),['help','CircleHelp','演示指南'],['reset','RotateCcw','重置演示数据']
+258 [109] panel(({quick:'快速入口',tasks:'待办事项',messages:'消息通知',other:'更多'})[k],list.length?shortcuts(list):note('暂无新消息'))}
+259 [83] function sealName(i){return (org?company():'黄埔公司')+' · '+['发票专用章','合同专用章','公章'][i]}
+260 [21] function sealsPage(){
+261 [60] let s=sealState(),ok=s.stage==='已通过',pending=s.stage==='待审批'
+262 [120] let summary=[['印章总数',3,'Stamp'],['使用中',ok?3:2,'BadgeCheck'],['待审批',+pending,'SquareCheck'],['未解除风险',+!ok,'ShieldAlert']]
+263 [234] let rows=[0,1,2].filter(i=>moduleId!==11||!activeSeals||i||ok).map(i=>[sealName(i),i===2?'物理印章':'电子印章',i?['','王芳','张明远'][i]:s.manager,i?['','顾林','赵一舟'][i]:s.sig
+264 [264] function table(head,arr){return `<div class="card list mt"><div class="scroll"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${a
+265 [897] main.innerHTML=(moduleId===11&&activeSeals?note('仅显示使用中的印章　'+link('menu:11','查看全部')):'')+(moduleId===10?`<div class="metrics">${summary.map(([t,n,i],j)=>btn(j==
+266 [21] function sealInfo(i){
+267 [60] let s=sealState(),ok=s.stage==='已通过',pending=s.stage==='待审批'
+268 [575] panel('印章详情',`<h1>${sealName(i)}</h1>`+pair([['印章管理员',i?['','王芳','张明远'][i]:s.manager],['签章人',i?['','顾林','赵一舟'][i]:s.signer],['状态',i||ok?tag('使用中','green'):tag('
+269 [41] function sealVerdict(i){let s=sealState()
+270 [115] if(i===2){s.candidate=val('signCandidate');s.applicant=who();s.by=''}else{s.by=who();if(i===1)s.signer=s.candidate}
+271 [116] s.stage=['已退回','已通过','待审批'][i];close();save('印章权限变更',sealName(0)+' · '+s.stage);toast(i===1?'签章人已变更，风险已解除':s.stage)}
+272 [0] 
+273 [0] 
+274 [22] function modulePage(){
+275 [34] if(moduleId>=10)return sealsPage()
+276 [45] let list=[],items='',title=sections[moduleId]
+277 [157] if(moduleId===0){title='常用功能';list=[['menu:4','BookOpenText','公司制度管理'],['menu:10','Stamp','印控中心'],['tasks','SquareCheck','待办事项'],['messages','Bell','消息通知']]}
+278 [193] if(moduleId===1){title='文件签署 · 签署校验记录';let ls=localCalls().filter(l=>['G1','G7'].includes(l.gid));list=ls.slice(0,12).map(l=>['open:'+l.id,'FileSignature',l.tar
+279 [99] if(moduleId===2){title='模板管理 · 制度模板';list=samples.map(([name],j)=>['template:'+j,'FileText',name])}
+280 [328] if(moduleId===5){title='组织成员 · 演示账号';items=people.map(([n,u,dept])=>`<div class="box between"><div class="row"><span class="av">${u[0]}</span><div><b>${u}</b><d
+281 [228] if(moduleId===6){title='证书管理 · 签署证书校验';list=[['open:R12','BadgeCheck','签署证书有效期校验规则'],...localCalls().filter(l=>l.rs.includes('R12')).slice(0,8).map(l=>['open:'+
+282 [199] if(moduleId===7){title='费用管理 · 近 30 天签署用量';items=note('测试系统仅展示签署调用量，不产生实际费用。');list=['G1','G7'].map(id=>['logs:'+id,'Activity',original(id).name,num(count(local
+283 [236] if(moduleId===8){title='系统审计 · 变更历史';items=db.log.map(l=>`<div class="box"><div class="between"><b>${txt(l.type)}</b><small>${l.op}　${l.time}</small></div><p>${
+284 [138] if(moduleId===9){title='系统设置 · 演示环境';list=[['profile','UserRound','身份与角色管理'],['help','CircleHelp','演示指南'],['reset','RotateCcw','重置演示数据']]}
+285 [107] main.innerHTML=`<div class="card"><h2>${title}</h2><div class="mt">${items}${shortcuts(list)}</div></div>`}
+286 [29] function shellAction(k,id,i){
+287 [10] switch(k){
+288 [89] case 'collapse':compact=!compact;remember();drawRail();requestAnimationFrame(draw);return
+289 [32] case 'menu':return selectMenu(i)
+290 [31] case 'profile':return profile()
+291 [42] case 'idPick':return switchContext('id',i)
+292 [47] case 'rolePick':return switchContext('role',id)
+293 [79] case 'quick':case 'tasks':case 'messages':case 'other':return shortcutsPanel(k)
+294 [162] case 'template':legacyNew();{let r=$('#publisher').shadowRoot;r.querySelector('#npName').value=samples[i][0];r.querySelector('#npDesc').value=samples[i][1]}retu
+295 [34] case 'sealInfo':return sealInfo(i)
+296 [40] case 'sealVerdict':return sealVerdict(i)
+297 [2] }}
+298 [0] 
+299 [0] 
+300 [73] function render(){if(tab===2){tab=1;history.replaceState(null,'','#制度库')}
+301 [116] if(tab)for(let [key,fn] of dimensions())if(filters[key]&&!arr(tab).some(x=>fn(x)===filters[key]))delete filters[key]
+302 [43] shell();if(moduleId!==4)return modulePage()
+303 [181] $('#nav').innerHTML=tabs.map((s,i)=>i===2?'':btn('go:'+i,s+(i===6&&pendingF().length?`<span class="badge">${pendingF().length}</span>`:''),tab===i?'active':'',t
+304 [25] if(!tab)return overview()
+305 [1096] main.innerHTML=`<div class="between heading wrap"><div class="row"><h1>${tabs[tab]}</h1><span class="muted" id="total"></span></div><div class="flex wrap">${tab
+306 [10] results()}
+307 [118] const kFns=[l=>true,l=>!!l.rid,l=>dis(l)==='阻断'&&l.risk==='高',l=>l.exc],kNames=['规则组调用次数','风险命中次数','高风险阻断次数','例外审批次数']
+308 [159] function path(pts){return pts.map(([x,y],i)=>{if(!i)return `M${x} ${y}`;let [a,b]=pts[i-1],d=(x-a)*.42;return `C${a+d} ${b} ${x-d} ${y} ${x} ${y}`}).join(' ')}
+309 [102] function line(v,w,h,max,min=0){return path(v.map((y,i)=>[i*w/(v.length-1),h-(y-min)/(max-min||1)*h]))}
+310 [408] function area(d,w,h,id,color){return `<defs><linearGradient id="fill${id}" x1="0" x2="0" y1="0" y2="1"><stop stop-color="${color}" stop-opacity=".2"/><stop offs
+311 [103] const dot=c=>`<i class="dot" style="--c:${c}"></i>`,dotColors=[colors[0],'#ff7970',colors[2],colors[3]]
+312 [0] 
