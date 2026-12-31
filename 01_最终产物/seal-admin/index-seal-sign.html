@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文件签署 · 推荐印章v40</title>
+<style>
+  :root {
+    --blue: #2b7cf0;
+    --blue-soft: #eef6ff;
+    --line: #e6ebf2;
+    --card: #fff;
+    --bg: #f5f7fa;
+    --text: #33455f;
+    --muted: #8a97a8;
+    --success: #19a36b;
+    --success-soft: #e9f8f1;
+    --danger: #e25252;
+    --danger-soft: #fdf0f0;
+    --warning: #e09522;
+    --warning-soft: #fdf5e6;
+    --radius: 8px;
+    --shadow: 0 1px 3px rgba(31, 55, 94, .05);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif; background: var(--bg); color: var(--text); font-size: 13px; }
+  .app { min-height: 100vh; display: flex; flex-direction: column; }
+  .topbar { height: 56px; flex: 0 0 56px; background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 20px; gap: 14px; position: relative; }
+  .back-link { display: inline-flex; align-items: center; gap: 4px; color: #4d6280; font-size: 12px; text-decoration: none; white-space: nowrap; }
+  .back-link:hover { color: var(--blue); }
+  .crumb { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .crumb a { color: var(--muted); text-decoration: none; }
+  .crumb a:hover { color: var(--blue); }
+  .topbar h2 { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; font-size: 16px; font-weight: 600; color: #253b5e; }
+  .seal-pill { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 14px; background: var(--blue-soft); border: 1px solid #d2e5fd; color: #245596; font-size: 11.5px; }
+  .seal-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
+  .page { padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 12px; max-width: 1280px; width: 100%; margin: 0 auto; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; }
+  .card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .card-title { font-size: 14px; font-weight: 600; color: #253b5e; display: flex; align-items: center; gap: 8px; }
+  .card-title .dot { width: 3px; height: 14px; border-radius: 2px; background: var(--blue); }
+  .sub { font-size: 11.5px; color: var(--muted); font-weight: 400; }
+  .stat-row { display: flex; gap: 10px; }
+  .stat { display: flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 5px; background: #f8fafc; border: 1px solid #edf1f7; font-size: 11.5px; color: #6b7c95; }
+  .stat b { font-size: 14px; color: #24456f; }
+  .stat.pending b { color: var(--blue); }
+  .stat.done b { color: var(--success); }
+  .ai-inline { display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border-radius: 7px; background: linear-gradient(95deg,#f5f9ff,#fafcff); border: 1px solid #dce9fb; font-size: 11.5px; color: #4d6280; line-height: 1.65; }
+  .ai-inline .ic { width: 19px; height: 19px; flex: 0 0 19px; display: grid; place-items: center; border-radius: 6px; background: linear-gradient(135deg,#3a8aed,#7b6be8); color: #fff; font-size: 11px; }
+  .ai-inline b { color: #24456f; }
+  .ai-basis-inline { color: #8b99ac; font-size: 11px; margin-top: 2px; }
+  .filter { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .filter label { font-size: 12px; color: #6b7c95; display: inline-flex; align-items: center; gap: 6px; }
+  .filter input, .filter select { height: 30px; border: 1px solid #d9e1ec; border-radius: 4px; padding: 0 9px; font-size: 12px; color: var(--text); background: #fff; outline: none; }
+  .filter input { width: 220px; }
+  .filter input:focus, .filter select:focus { border-color: var(--blue); }
+  .btn { height: 30px; padding: 0 13px; border: 1px solid #d9e1ec; border-radius: 4px; background: #fff; color: #4d6280; font-size: 12px; cursor: pointer; }
+  .btn:hover { border-color: #b9cbe4; color: var(--blue); }
+  .btn-primary { border-color: var(--blue); background: var(--blue); color: #fff; }
+  .btn-primary:hover { background: #1f6fd8; color: #fff; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th { height: 34px; background: #f8fafc; color: #8b97a8; font-weight: 500; font-size: 11.5px; text-align: left; padding: 0 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 11px 10px; border-bottom: 1px solid #f0f2f6; color: #445674; font-size: 12px; word-break: break-word; }
+  tr:last-child td { border-bottom: none; }
+  .file-name { color: #253b5e; font-weight: 500; }
+  .tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 3px; font-size: 10.5px; font-weight: 500; white-space: nowrap; }
+  .tag-blue { color: var(--blue); background: var(--blue-soft); border: 1px solid #d2e5fd; }
+  .tag-green { color: var(--success); background: var(--success-soft); border: 1px solid #cbead9; }
+  .tag-orange { color: #c78312; background: var(--warning-soft); border: 1px solid #f6e4be; }
+  .tag-red { color: var(--danger); background: var(--danger-soft); border: 1px solid #f5d2d2; }
+  .ai-tag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; margin-left: 6px; border-radius: 9px; font-size: 10px; cursor: pointer; vertical-align: middle; }
+  .ai-tag.warn { background: var(--warning-soft); color: #c78312; }
+  .ai-tag.ok { background: var(--success-soft); color: var(--success); }
+  .op-sign { color: var(--blue); cursor: pointer; font-weight: 500; }
+  .op-sign:hover { text-decoration: underline; }
+  .op-link { color: #8a97a8; cursor: pointer; margin-left: 12px; }
+  .op-link:hover { color: var(--blue); }
+  .empty { padding: 30px; text-align: center; color: #a2aebf; font-size: 12px; }
+  .mask { position: fixed; inset: 0; background: rgba(18, 33, 56, .38); display: none; align-items: center; justify-content: center; z-index: 50; }
+  .mask.show { display: flex; }
+  .modal { width: 480px; max-width: calc(100vw - 32px); background: #fff; border-radius: 10px; box-shadow: 0 14px 40px rgba(16, 36, 68, .18); overflow: hidden; }
+  .modal-h { height: 46px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 600; color: #253b5e; }
+  .modal-h .x { cursor: pointer; color: #a2aebf; font-size: 18px; }
+  .modal-b { padding: 16px 18px; font-size: 12px; color: #4d6280; line-height: 1.75; }
+  .modal-kv { display: grid; grid-template-columns: 86px 1fr; gap: 6px 10px; margin-bottom: 12px; }
+  .modal-kv .k { color: #8a97a8; }
+  .modal-tip { padding: 9px 11px; border-radius: 6px; background: var(--warning-soft); border: 1px solid #f6e4be; font-size: 11.5px; color: #8a5c10; }
+  .modal-tip.ok { background: var(--success-soft); border-color: #cbead9; color: #187851; }
+  .modal-f { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; }
+  .toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); padding: 9px 16px; border-radius: 6px; background: rgba(37, 59, 94, .92); color: #fff; font-size: 12px; display: none; z-index: 80; }
+  .toast.show { display: block; }
+  @media (max-width: 900px) {
+    .topbar h2 { display: none; }
+    .page { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="back-link" id="backDetail" href="index-seal-detail.html">‹ 返回印章详情</a>
+    <div class="crumb"><a href="index-seal-list.html">印章列表</a><span>›</span><a href="index-seal-detail.html">印章详情</a><span>›</span><span>文件签署</span></div>
+    <h2>文件签署</h2>
+    <span class="seal-pill"><i></i><span id="sealPillName">黄埔公司-公章</span></span>
+  </header>
+
+  <main class="page">
+    <section class="panel">
+      <div class="card-top">
+        <div class="card-title"><span class="dot"></span>待签文件 <span class="sub">使用当前印章完成文件签署与用印留痕</span></div>
+        <div class="stat-row">
+          <span class="stat pending">待签 <b id="statPending">1</b></span>
+          <span class="stat done">已签 <b id="statDone">0</b></span>
+        </div>
+      </div>
+      <div class="ai-inline">
+        <span class="ic">✦</span>
+        <div style="flex:1;min-width:0;">
+          <div id="aiPrecheck"><b>AI 签署前预检 · 依据 13 份生效制度、119 条规则综合评估：</b>当前 1 份待签文件审批链完整、附件哈希一致，签署校验无风险；建议优先使用制度推荐印章「黄埔公司-公章」。</div>
+          <div class="ai-basis-inline"><b>制度依据：</b>《用印审批与文件一致性管理细则》第四十三条、第四十五条 · 《电子印章与电子签署管理规范》第三十一条、第四十七条</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="filter">
+        <label>文件主题：<input id="fileQuery" placeholder="输入文件主题搜索" /></label>
+        <label>签署状态：<select id="fileStatus"><option>全部</option><option>待签署</option><option>已签署</option></select></label>
+        <button class="btn btn-primary" id="btnQuery">查询</button>
+        <button class="btn" id="btnReset">重置</button>
+      </div>
+      <table>
+        <colgroup><col style="width:32%"><col style="width:13%"><col style="width:12%"><col style="width:13%"><col style="width:18%"><col style="width:12%"></colgroup>
+        <thead><tr><th>文件主题</th><th>发起部门</th><th>经办人</th><th>签署状态</th><th>✦ AI 签署前预检</th><th>操作</th></tr></thead>
+        <tbody id="fileRows"></tbody>
+      </table>
+      <div class="empty" id="emptyTip" style="display:none;">暂无符合条件的待签文件</div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const SEAL_NAME = params.get('seal') || '黄埔公司-公章';
+  document.getElementById('sealPillName').textContent = SEAL_NAME;
+  document.getElementById('backDetail').href = 'index-seal-detail.html?seal=' + encodeURIComponent(SEAL_NAME);
+
+  let signedFiles = [];
+  try { signedFiles = JSON.parse(sessionStorage.getItem('qysSignedFiles') || '[]'); } catch (e) { signedFiles = []; }
+
+  const FILES = [
+    { name: '2026年第四季度银行授信合同补充协议', dept: '财务部', user: '张豪', level: 'ok', tip: '审批链完整 · 附件哈希一致', warn: '' }
+  ].map(f => Object.assign(f, { state: signedFiles.includes(f.name) ? '已签署' : '待签署' }));
+
+  function showToast(t) {
+    const el = document.getElementById('toast');
+    el.textContent = t; el.classList.add('show');
+    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+  function signUrl(f, view) {
+    return 'index-seal-signing.html?file=' + encodeURIComponent(f.name) +
+      '&seal=' + encodeURIComponent(SEAL_NAME) +
+      '&dept=' + encodeURIComponent(f.dept) +
+      '&user=' + encodeURIComponent(f.user) + '&from=list' + (view ? '&view=1' : '');
+  }
+  function render() {
+    const q = document.getElementById('fileQuery').value.trim();
+    const st = document.getElementById('fileStatus').value;
+    const list = FILES.map((f, i) => Object.assign({ idx: i }, f)).filter(f =>
+      (!q || f.name.includes(q)) && (st === '全部' || f.state === st)
+    );
+    document.getElementById('fileRows').innerHTML = list.map(f =>
+      '<tr>' +
+      '<td><span class="file-name">' + f.name + '</span></td>' +
+      '<td>' + f.dept + '</td>' +
+      '<td>' + f.user + '</td>' +
+      '<td><span class="tag ' + (f.state === '已签署' ? 'tag-green' : 'tag-blue') + '">' + f.state + '</span></td>' +
+      '<td><span class="ai-tag ' + f.level + '" data-tip="' + f.idx + '">✦ ' + f.tip + '</span></td>' +
+      '<td>' + (f.state === '待签署' ? '<a class="op-sign" style="text-decoration:none;" href="' + signUrl(f) + '">签署</a>' : '<span style="color:#a2aebf;">已完成</span>') + '<a class="op-link" style="text-decoration:none;" href="' + signUrl(f, true) + '">查看</a></td>' +
+      '</tr>'
+    ).join('');
+    document.getElementById('emptyTip').style.display = list.length ? 'none' : 'block';
+    const pending = FILES.filter(f => f.state === '待签署').length;
+    document.getElementById('statPending').textContent = pending;
+    document.getElementById('statDone').textContent = FILES.length - pending;
+    document.getElementById('aiPrecheck').innerHTML = '<b>AI 签署前预检 · 依据 13 份生效制度、119 条规则综合评估：</b>' +
+      (pending
+        ? '当前 ' + pending + ' 份待签文件审批链完整、附件哈希一致，签署校验无风险；建议优先使用制度推荐印章「黄埔公司-公章」。'
+        : '该份文件已完成签署，用印记录与一章一账台账已同步留痕；签署校验与文件一致性核验全部通过。');
+  }
+  document.getElementById('btnQuery').addEventListener('click', render);
+  document.getElementById('btnReset').addEventListener('click', () => { document.getElementById('fileQuery').value = ''; document.getElementById('fileStatus').selectedIndex = 0; render(); });
+  document.getElementById('fileQuery').addEventListener('keydown', e => { if (e.key === 'Enter') render(); });
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-tip]');
+    if (t) { const f = FILES[Number(t.dataset.tip)]; showToast(f.warn ? 'AI 预检：' + f.warn : 'AI 预检：审批链完整、文件一致，无风险'); }
+  });
+  window.addEventListener('focus', () => {
+    try { signedFiles = JSON.parse(sessionStorage.getItem('qysSignedFiles') || '[]'); } catch (e) {}
+    FILES.forEach(f => { if (signedFiles.includes(f.name)) f.state = '已签署'; });
+    render();
+  });
+  render();
+</script>
+<script src="role-nav.js?v=3"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>返回制度管理</title></head>
+<body>
+<a href="../index.html">返回制度管理</a>
+<script>
+const target=new URL('../index.html',location.href)
+try{target.hash=sessionStorage.getItem('sealAdminReturnHash')||''}catch{}
+location.replace(target)
+</script>
+</body>
+</html>

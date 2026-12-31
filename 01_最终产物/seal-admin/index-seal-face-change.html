@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>变更章面 · 印控管理 · 单位名称变更v40</title>
+  <style>
+    :root { --navy:#102c5c; --blue:#2b7cf0; --ink:#1b2941; --muted:#78869a; --line:#e7edf5; --bg:#f4f7fb; --card:#fff; --shadow:0 3px 14px rgba(28,58,102,.055); --radius:9px; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; color: var(--ink); background: var(--bg); font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif; font-size:13px; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .app { height: 100vh; display: flex; overflow: hidden; }
+
+    .sidebar { width: 208px; flex: 0 0 208px; height: 100vh; background: linear-gradient(165deg,#12336b 0%,#0f2a58 55%,#0d244b 100%); color: #dce8fa; display: flex; flex-direction: column; overflow-y: auto; }
+    .brand { height: 58px; display: flex; align-items: center; padding: 0 20px; gap: 10px; color: #fff; border-bottom: 1px solid rgba(255,255,255,.08); flex: 0 0 auto; }
+    .brand-mark { width: 20px; height: 20px; border: 3px solid #fff; border-radius: 3px; position: relative; }
+    .brand-mark::after { content:""; position:absolute; width:7px; height:3px; right:-5px; bottom:-4px; background:#fff; transform:rotate(-42deg); border-radius:2px; }
+    .brand-name { font-size: 17px; font-weight: 700; letter-spacing: .5px; }
+    .brand-sub { font-size: 8px; margin-left: -6px; margin-top: 19px; opacity: .8; }
+    .nav { padding: 10px 8px; }
+    a.nav-main { text-decoration:none; }
+    .nav-main { height: 38px; padding: 0 13px; display: flex; align-items: center; gap: 10px; color: #d9e5f7; border-radius: 4px; margin-bottom: 2px; font-size: 12.5px; }
+    .nav-main:hover, .nav-main.active { background: rgba(71,125,218,.36); color: #fff; }
+    .nav-main.active { font-weight: 600; }
+    .nav-icon { width: 17px; text-align: center; font-size: 15px; opacity: .95; }
+    .nav-chevron { margin-left: auto; font-size: 11px; color: #9db7dd; }
+    .nav-sub { display: none; margin: 0 0 4px 30px; }
+    .nav-group.expanded .nav-sub { display: block; }
+    .nav-sub a { height: 36px; display: flex; align-items: center; padding: 0 12px; color: #9db7dd; text-decoration: none; border-radius: 4px; font-size: 12.5px; }
+    .nav-sub a:hover { color: #fff; background: rgba(71,125,218,.2); }
+    .nav-sub a.selected { color: #fff; background: #416fc0; font-weight: 600; }
+    .sidebar-foot { margin-top: auto; padding: 12px 16px 16px; color: #89a6d4; font-size: 11px; border-top: 1px solid rgba(255,255,255,.08); }
+
+    .main { min-width: 0; min-height: 0; flex: 1; display: flex; flex-direction: column; }
+    .topbar { height: 52px; background: #fff; display: flex; align-items: center; padding: 0 18px; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+    .collapse { color: #6d7b8f; font-size: 19px; margin-right: 14px; border: 0; background: none; }
+    .topbar h2 { margin: 0; font-size: 16px; color: #172b4d; }
+    .topbar .crumb { margin-left: 14px; color: #9aa7b8; font-size: 12px; }
+    .top-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+    .btn { height: 32px; border: 1px solid #dfe6f0; border-radius: 5px; padding: 0 14px; background: #fff; color: #53637a; font-size: 12.5px; }
+    .btn:hover { border-color: #9ebeea; color: var(--blue); }
+    .btn-primary { border-color: var(--blue); background: var(--blue); color: #fff; font-weight: 600; }
+    .btn-primary:hover { background: #1f6fd8; color: #fff; }
+
+    .page { flex: 1; min-height: 0; display: flex; gap: 14px; padding: 14px 18px 18px; overflow: hidden; }
+    .ai-assistant { width: 310px; flex: 0 0 310px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .ai-head { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+    .ai-avatar { width: 32px; height: 32px; flex: 0 0 32px; display: grid; place-items: center; border-radius: 9px; background: linear-gradient(135deg,#3a8aed,#7b6be8); color: #fff; font-size: 15px; }
+    .ai-name { font-weight: 600; color: #1d3557; font-size: 13.5px; }
+    .ai-sub { padding: 10px 16px 0; font-size: 11.5px; color: #8b97a8; }
+    .ai-chat { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+    .ai-msg { padding: 10px 12px; border-radius: 8px; font-size: 12px; line-height: 1.75; color: #445674; }
+    .ai-msg.assistant { background: #f3f8ff; border: 1px solid #dceaff; }
+    .ai-msg b { color: #2b6fc4; }
+    .ai-basis { padding: 10px 12px; border-radius: 7px; background: #f8fafc; border: 1px solid #e8eef6; font-size: 11.5px; color: #64748b; line-height: 1.75; }
+    .ai-foot { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+    .ai-flag-line { font-size: 11.5px; color: #2b7cf0; background: #eef5ff; border-radius: 6px; padding: 8px 10px; }
+
+    .form-col { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 2px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; }
+    .card-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #1d3557; margin-bottom: 12px; }
+    .card-title .dot { width: 4px; height: 15px; border-radius: 2px; background: var(--blue); }
+    .change-bar { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 8px; background: #f7faff; border: 1px solid #dceaff; }
+    .cb-box { flex: 1; }
+    .cb-box .k { font-size: 11px; color: #8b97a8; margin-bottom: 4px; }
+    .cb-box .v { font-size: 14px; font-weight: 600; color: #33455f; }
+    .cb-box.new .v { color: #2b7cf0; }
+    .cb-arrow { font-size: 18px; color: #e0981a; font-weight: 700; }
+
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .seal-box { border: 1px solid var(--line); border-radius: 8px; padding: 14px; text-align: center; background: #fcfdff; }
+    .seal-box.new { border-color: #b9d6fb; background: #f7fbff; }
+    .seal-svg { width: 168px; height: 168px; margin: 0 auto; }
+    .seal-svg svg { width: 100%; height: 100%; }
+    .seal-box.old .seal-svg { filter: grayscale(1); opacity: .55; }
+    .seal-cap { margin-top: 8px; font-size: 12px; font-weight: 600; color: #33455f; }
+    .seal-sub { margin-top: 3px; font-size: 11px; color: #8b97a8; }
+    .tag-new { display: inline-block; margin-top: 6px; padding: 2px 9px; border-radius: 10px; background: #e9f8f1; color: #15855a; font-size: 10.5px; font-weight: 600; }
+
+    .spec-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px 16px; }
+    .spec-item { padding: 9px 12px; border-radius: 6px; background: #f8fafc; border: 1px solid #edf1f7; }
+    .spec-item .k { font-size: 11px; color: #8b97a8; }
+    .spec-item .v { margin-top: 3px; font-size: 12.5px; color: #33455f; font-weight: 500; word-break: break-all; }
+    .spec-item .v.hl { color: #2b7cf0; }
+    .foot-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px; }
+
+    .mask { display: none; position: fixed; inset: 0; z-index: 40; background: rgba(16,44,92,.42); align-items: center; justify-content: center; }
+    .mask.show { display: flex; }
+    .dialog { width: min(520px,94vw); background: #fff; border-radius: 10px; box-shadow: 0 18px 48px rgba(16,44,92,.28); overflow: hidden; }
+    .dialog-hd { padding: 16px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; color: #1d3557; }
+    .dialog-bd { padding: 18px 20px; font-size: 12.5px; line-height: 1.8; color: #4a5d78; }
+    .dialog-bd b { color: #2b6fc4; }
+    .dialog-ft { padding: 12px 20px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 10px; }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 50; padding: 10px 16px; border-radius: 7px; background: #243b5e; color: #fff; font-size: 12.5px; box-shadow: 0 10px 26px rgba(16,44,92,.24); opacity: 0; transform: translateY(10px); transition: .2s; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark"></span><span class="brand-name">契约锁</span><span class="brand-sub">qiyuesuo.com</span></div>
+    <nav class="nav">
+      <div class="nav-main"><span class="nav-icon">⌂</span><span>首页</span></div>
+      <div class="nav-main"><span class="nav-icon">▣</span><span>文件签署</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-main"><span class="nav-icon">▤</span><span>模板管理</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-group expanded">
+        <div class="nav-main active"><span class="nav-icon">♟</span><span>印章管控</span><span class="nav-chevron">⌃</span></div>
+        <div class="nav-sub">
+          <a href="index-seal-center.html">印控中心</a>
+          <a href="index-seal-list.html" onclick="try{sessionStorage.setItem('sealListRescan','1')}catch(e){}" class="selected">印章列表</a>
+          <a href="index-seal-approval-list.html">印章审批</a>
+          <a href="index-seal-risk-list.html">印章风险</a>
+        </div>
+      </div>
+      <a href="index-optimized.html" class="nav-main"><span class="nav-icon">▤</span><span>制度管理</span></a>
+      <div class="nav-main"><span class="nav-icon">⌘</span><span>组织成员</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-main"><span class="nav-icon">▣</span><span>证书管理</span></div>
+      <div class="nav-main"><span class="nav-icon">▱</span><span>存证出证</span></div>
+      <div class="nav-main"><span class="nav-icon">▥</span><span>费用管理</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-main"><span class="nav-icon">▤</span><span>统计报表</span></div>
+      <div class="nav-main"><span class="nav-icon">⌕</span><span>系统审计</span></div>
+      <div class="nav-main"><span class="nav-icon">⚙</span><span>系统设置</span><span class="nav-chevron">⌄</span></div>
+    </nav>
+    <div class="sidebar-foot">© 契约锁电子签约平台</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="collapse" id="backList" title="返回印章列表">‹</button>
+      <h2>变更章面</h2>
+      <span class="crumb">印章管控 / 印章列表 / 变更章面</span>
+      <div class="top-actions"><button class="btn btn-primary" id="submitFaceTop" type="button">提交章面变更</button></div>
+    </header>
+
+    <main class="page">
+      <aside class="ai-assistant">
+        <div class="ai-head"><div class="ai-avatar">✦</div><div><div class="ai-name">章面变更 AI 助手</div></div></div>
+        <div class="ai-sub">单位名称核验 · 章面自动生成 · 审批路径判断</div>
+        <div class="ai-chat">
+          <div class="ai-msg assistant">比对工商登记与组织台账发现：<b>「黄埔公司-公章」</b>的所属单位名称已由「维森集团上海黄埔公司」变更为「<b>维森集团上海黄埔科技有限公司</b>」，原章面环绕文字与组织全称不一致，需同步变更章面。</div>
+          <div class="ai-msg assistant">AI 已按《印章管理制度（通用版）》第二十三条自动生成新章面：环绕文字、印章名称与所属组织同步更新，印章规格与权限保持不变，并已备好变更审批单。</div>
+          <div class="ai-basis"><b>命中规则：</b>印章章面环绕文字须与所属组织名称一致（第二十三条）；单位名称变更后 30 日内须完成章面重制与台账更新（第二十四条）。</div>
+        </div>
+        <div class="ai-foot"><div class="ai-flag-line">✦ AI 判断：本次仅同步单位名称与章面环文，不改变章种、规格与用印范围，进入审批留痕后即可生效，无需人工审批。</div></div>
+      </aside>
+
+      <div class="form-col">
+        <section class="card">
+          <div class="card-title"><span class="dot"></span>单位名称变更比对</div>
+          <div class="change-bar">
+            <div class="cb-box"><div class="k">原所属单位 / 章面环文</div><div class="v">维森集团上海黄埔公司</div></div>
+            <span class="cb-arrow">→</span>
+            <div class="cb-box new"><div class="k">变更后所属单位 / 章面环文</div><div class="v">维森集团上海黄埔科技有限公司</div></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-title"><span class="dot"></span>原章面 / 新章面对比</div>
+          <div class="compare">
+            <div class="seal-box old"><div class="seal-svg" id="oldSeal"></div><div class="seal-cap">原章面</div><div class="seal-sub">维森集团上海黄埔公司 · 已失效</div></div>
+            <div class="seal-box new"><div class="seal-svg" id="newSeal"></div><div class="seal-cap">新章面 · AI 已生成</div><div class="seal-sub">维森集团上海黄埔科技有限公司 · 待生效</div><span class="tag-new">✓ 符合制度第二十三条</span></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-title"><span class="dot"></span>新章面规格与台账信息</div>
+          <div class="spec-grid">
+            <div class="spec-item"><div class="k">印章名称</div><div class="v">黄埔公司-公章</div></div>
+            <div class="spec-item"><div class="k">印章类型</div><div class="v">公章</div></div>
+            <div class="spec-item"><div class="k">所属组织（变更后）</div><div class="v hl">维森集团上海黄埔科技有限公司</div></div>
+            <div class="spec-item"><div class="k">章面环绕文字</div><div class="v hl">维森集团上海黄埔科技有限公司</div></div>
+            <div class="spec-item"><div class="k">章面形状 / 规格</div><div class="v">圆形 · 直径 42mm</div></div>
+            <div class="spec-item"><div class="k">信息编码</div><div class="v">QYS-GZ-2026-0001</div></div>
+            <div class="spec-item"><div class="k">印章管理员 / 签章人</div><div class="v">周宇宙 / 李娜</div></div>
+            <div class="spec-item"><div class="k">合规状态</div><div class="v">✓ 合规无风险</div></div>
+            <div class="spec-item"><div class="k">变更原因</div><div class="v">所属单位名称变更，章面同步重制</div></div>
+          </div>
+        </section>
+
+        <div class="foot-actions">
+          <button class="btn" id="cancelBtn" type="button">取消</button>
+          <button class="btn btn-primary" id="submitFace" type="button">提交章面变更</button>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="mask" id="submitMask">
+  <div class="dialog" role="dialog" aria-modal="true">
+    <div class="dialog-hd"><span class="ai-avatar" style="width:26px;height:26px;flex-basis:26px;font-size:13px;">✦</span><span>AI 审批路径判断</span></div>
+    <div class="dialog-bd">
+      <b>✦ AI 判断：无需人工审批，进入审批流留痕即可。</b><br />
+      本次仅同步「黄埔公司-公章」所属单位名称与章面环文（维森集团上海黄埔公司 → 维森集团上海黄埔科技有限公司），章种、规格与权限均未变化，未触发高风险规则。审批单已自动生成，可直接生效。
+    </div>
+    <div class="dialog-ft"><button class="btn" id="maskCancel">取消</button><button class="btn btn-primary" id="maskConfirm">进入章面变更审批单</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function starPoints(cx, cy, r) {
+    const pts = [];
+    for (let i = 0; i < 10; i++) {
+      const rad = (i * 36 - 90) * Math.PI / 180;
+      const rr = i % 2 === 0 ? r : r * 0.39;
+      pts.push((cx + rr * Math.cos(rad)).toFixed(1) + ',' + (cy + rr * Math.sin(rad)).toFixed(1));
+    }
+    return pts.join(' ');
+  }
+  function sealSvg(prefix, around, code) {
+    const c = 110, red = '#d62b2b', R = 92, rt = 71;
+    const rad = d => d * Math.PI / 180;
+    const pt = (r, d) => [c + r * Math.cos(rad(d)), c + r * Math.sin(rad(d))].map(v => v.toFixed(1));
+    const arcTop = 'M ' + pt(rt,148).join(' ') + ' A ' + rt + ' ' + rt + ' 0 1 1 ' + pt(rt,32).join(' ');
+    const arcBot = 'M ' + pt(rt,152).join(' ') + ' A ' + rt + ' ' + rt + ' 0 0 0 ' + pt(rt,28).join(' ');
+    const fs = around.length <= 10 ? 14 : around.length <= 15 ? 12.5 : around.length <= 20 ? 11 : 9.5;
+    return '<svg viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs><path id="' + prefix + 'Top" d="' + arcTop + '"/><path id="' + prefix + 'Bot" d="' + arcBot + '"/></defs>' +
+      '<circle cx="' + c + '" cy="' + c + '" r="' + R + '" fill="none" stroke="' + red + '" stroke-width="5"/>' +
+      '<circle cx="' + c + '" cy="' + c + '" r="' + (R - 9) + '" fill="none" stroke="' + red + '" stroke-width=".8" opacity=".55"/>' +
+      '<text fill="' + red + '" font-size="' + fs + '" font-weight="700" letter-spacing="1.2"><textPath href="#' + prefix + 'Top" startOffset="50%" text-anchor="middle">' + escHtml(around) + '</textPath></text>' +
+      '<polygon points="' + starPoints(c, c + 2, 28) + '" fill="' + red + '"/>' +
+      '<text fill="' + red + '" font-size="8.5" opacity=".88" letter-spacing=".8"><textPath href="#' + prefix + 'Bot" startOffset="50%" text-anchor="middle">' + escHtml(code) + '</textPath></text>' +
+      '</svg>';
+  }
+  document.getElementById('oldSeal').innerHTML = sealSvg('oldArc', '维森集团上海黄埔公司', 'QYS-GZ-2026-0001');
+  document.getElementById('newSeal').innerHTML = sealSvg('newArc', '维森集团上海黄埔科技有限公司', 'QYS-GZ-2026-0001');
+
+  const toast = document.getElementById('toast'); let tt;
+  function showToast(m) { toast.textContent = m; toast.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('show'), 2400); }
+  document.getElementById('backList').addEventListener('click', () => { location.href = 'index-seal-list.html'; });
+  document.getElementById('cancelBtn').addEventListener('click', () => { location.href = 'index-seal-list.html'; });
+  const mask = document.getElementById('submitMask');
+  ['submitFace', 'submitFaceTop'].forEach(id => document.getElementById(id).addEventListener('click', () => mask.classList.add('show')));
+  document.getElementById('maskCancel').addEventListener('click', () => mask.classList.remove('show'));
+  mask.addEventListener('click', e => { if (e.target === mask) mask.classList.remove('show'); });
+  document.getElementById('maskConfirm').addEventListener('click', () => {
+    try {
+      sessionStorage.setItem('sealFaceApprovalCtx', JSON.stringify({
+        seal: '黄埔公司-公章', oldOrg: '维森集团上海黄埔公司', newOrg: '维森集团上海黄埔科技有限公司',
+        type: '公章', spec: '圆形（直径42mm）', code: 'QYS-GZ-2026-0001',
+        admin: '周宇宙', signer: '李娜', applicant: '周宇宙'
+      }));
+    } catch (e) {}
+    location.href = 'index-seal-face-approval.html';
+  });
+</script>
+<script src="role-nav.js?v=3"></script>
+</body>
+</html>

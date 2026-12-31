@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>章面变更审批单 · 印控管理 · 审批留痕v40</title>
+  <style>
+    :root { --navy:#102c5c; --blue:#2b7cf0; --ink:#1b2941; --muted:#78869a; --line:#e7edf5; --bg:#f4f7fb; --card:#fff; --success:#17a26b; --success-soft:#e9f8f1; --danger:#e05050; --danger-soft:#fdf0f0; --shadow:0 3px 14px rgba(28,58,102,.055); --radius:9px; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; color: var(--ink); background: var(--bg); font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif; font-size:13px; }
+    button { cursor: pointer; font: inherit; }
+    .app { height: 100vh; display: flex; overflow: hidden; }
+
+    .sidebar { width: 208px; flex: 0 0 208px; height: 100vh; background: linear-gradient(165deg,#12336b 0%,#0f2a58 55%,#0d244b 100%); color: #dce8fa; display: flex; flex-direction: column; overflow-y: auto; }
+    .brand { height: 58px; display: flex; align-items: center; padding: 0 20px; gap: 10px; color: #fff; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .brand-mark { width: 20px; height: 20px; border: 3px solid #fff; border-radius: 3px; position: relative; }
+    .brand-mark::after { content:""; position:absolute; width:7px; height:3px; right:-5px; bottom:-4px; background:#fff; transform:rotate(-42deg); border-radius:2px; }
+    .brand-name { font-size: 17px; font-weight: 700; }
+    .brand-sub { font-size: 8px; margin-left: -6px; margin-top: 19px; opacity: .8; }
+    .nav { padding: 10px 8px; }
+    a.nav-main { text-decoration:none; }
+    .nav-main { height: 38px; padding: 0 13px; display: flex; align-items: center; gap: 10px; color: #d9e5f7; border-radius: 4px; margin-bottom: 2px; font-size: 12.5px; }
+    .nav-main.active { background: rgba(71,125,218,.36); color: #fff; font-weight: 600; }
+    .nav-icon { width: 17px; text-align: center; font-size: 15px; }
+    .nav-chevron { margin-left: auto; font-size: 11px; color: #9db7dd; }
+    .nav-sub { display: none; margin: 0 0 4px 30px; }
+    .nav-group.expanded .nav-sub { display: block; }
+    .nav-sub a { height: 36px; display: flex; align-items: center; padding: 0 12px; color: #9db7dd; text-decoration: none; border-radius: 4px; font-size: 12.5px; }
+    .nav-sub a.selected { color: #fff; background: #416fc0; font-weight: 600; }
+    .sidebar-foot { margin-top: auto; padding: 12px 16px 16px; color: #89a6d4; font-size: 11px; border-top: 1px solid rgba(255,255,255,.08); }
+
+    .main { min-width: 0; min-height: 0; flex: 1; display: flex; flex-direction: column; }
+    .topbar { height: 52px; background: #fff; display: flex; align-items: center; padding: 0 18px; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+    .collapse { border: 0; background: none; color: #6d7b8f; font-size: 20px; margin-right: 12px; }
+    .topbar h2 { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; font-size: 16px; color: #172b4d; }
+    .top-actions { margin-left: auto; display: flex; gap: 8px; }
+    .btn { height: 31px; padding: 0 14px; border: 1px solid #dfe6f0; border-radius: 5px; background: #fff; color: #53637a; font-size: 12px; }
+    .btn-approve { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+    .btn-approve:hover { background: #1d6ad6; }
+    .btn-reject { border-color: #f0c2c2; color: var(--danger); font-weight: 600; }
+
+    .page { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 22px 26px; }
+    .sheet { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 20px; }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; }
+    .sheet-title { font-size: 17px; font-weight: 700; color: #1d3557; }
+    .sheet-title small { display: block; font-size: 11.5px; color: #8b97a8; font-weight: 400; margin-top: 3px; }
+    .status-tag { padding: 4px 12px; border-radius: 12px; font-size: 11.5px; background: #e8f2ff; color: var(--blue); font-weight: 600; }
+    .status-tag.done { background: var(--success-soft); color: var(--success); }
+
+    /* 审批进度条 */
+    .flow-wrap { position: relative; padding: 16px 10px 10px; }
+    .flow-track { position: absolute; left: 60px; right: 60px; top: 33px; height: 3px; background: #e4ecf7; border-radius: 2px; }
+    .flow-fill { position: absolute; left: 0; top: 0; height: 100%; width: 66.67%; background: var(--blue); border-radius: 2px; transition: width .6s ease; }
+    .nodes { position: relative; display: flex; justify-content: space-between; }
+    .node { width: 25%; text-align: center; }
+    .node-dot { width: 30px; height: 30px; margin: 0 auto 8px; display: grid; place-items: center; border-radius: 50%; background: #eef3fa; color: #9aa7b8; font-size: 12px; font-weight: 700; position: relative; z-index: 1; border: 2px solid #fff; }
+    .node.done .node-dot { background: var(--blue); color: #fff; }
+    .node.current .node-dot { background: #e8f2ff; color: var(--blue); box-shadow: 0 0 0 3px rgba(43,124,240,.18); }
+    .node-name { font-size: 12px; color: #4a5d78; font-weight: 500; }
+    .node-time { font-size: 10.5px; color: #9aa7b8; margin-top: 2px; }
+
+    .card-title { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: #1d3557; margin-bottom: 12px; }
+    .card-title .dot { width: 4px; height: 14px; border-radius: 2px; background: var(--blue); }
+    .info-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px 18px; }
+    .info-item { display: flex; gap: 10px; font-size: 12px; line-height: 1.7; }
+    .info-item .k { color: #8b97a8; min-width: 74px; }
+    .info-item .v { color: #33455f; font-weight: 500; }
+
+    .diff-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .diff-table th, .diff-table td { padding: 9px 12px; border: 1px solid var(--line); text-align: left; }
+    .diff-table th { background: #f8fafc; color: #8b97a8; font-weight: 500; }
+    .diff-table td.old { color: #8b97a8; text-decoration: line-through; }
+    .diff-table td.new { color: #2b7cf0; font-weight: 600; }
+
+    .ai-conclusion { padding: 12px 14px; border-radius: 8px; background: #f2f8ff; border: 1px solid #d5e7ff; font-size: 12px; color: #3a5c85; line-height: 1.8; }
+    .ai-conclusion b { color: #2068c8; }
+    .basis { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cfe1f8; color: #7f92ad; font-size: 11.5px; }
+    .precheck-toggle { margin-top: 10px; font-size: 11.5px; color: var(--blue); cursor: pointer; }
+    .precheck-body { display: none; margin-top: 8px; padding: 10px 12px; border-radius: 6px; background: #fafcff; border: 1px solid #e7eef9; font-size: 11.5px; color: #5c6f8b; line-height: 1.8; }
+    .precheck-body.show { display: block; }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 30; padding: 10px 16px; border-radius: 7px; background: #243b5e; color: #fff; font-size: 12.5px; box-shadow: 0 10px 26px rgba(16,44,92,.24); opacity: 0; transform: translateY(10px); transition: .2s; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark"></span><span class="brand-name">契约锁</span><span class="brand-sub">qiyuesuo.com</span></div>
+    <nav class="nav">
+      <div class="nav-main"><span class="nav-icon">⌂</span><span>首页</span></div>
+      <div class="nav-main"><span class="nav-icon">▣</span><span>文件签署</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-main"><span class="nav-icon">▤</span><span>模板管理</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-group expanded">
+        <div class="nav-main active"><span class="nav-icon">♟</span><span>印章管控</span><span class="nav-chevron">⌃</span></div>
+        <div class="nav-sub">
+          <a href="index-seal-center.html">印控中心</a>
+          <a href="index-seal-list.html">印章列表</a>
+          <a href="index-seal-approval-list.html" class="selected">印章审批</a>
+          <a href="index-seal-risk-list.html">印章风险</a>
+        </div>
+      </div>
+      <a href="index-optimized.html" class="nav-main"><span class="nav-icon">▤</span><span>制度管理</span></a>
+      <div class="nav-main"><span class="nav-icon">⌘</span><span>组织成员</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-main"><span class="nav-icon">▣</span><span>证书管理</span></div>
+      <div class="nav-main"><span class="nav-icon">▱</span><span>存证出证</span></div>
+      <div class="nav-main"><span class="nav-icon">▥</span><span>费用管理</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-main"><span class="nav-icon">▤</span><span>统计报表</span></div>
+      <div class="nav-main"><span class="nav-icon">⌕</span><span>系统审计</span></div>
+      <div class="nav-main"><span class="nav-icon">⚙</span><span>系统设置</span><span class="nav-chevron">⌄</span></div>
+    </nav>
+    <div class="sidebar-foot">© 契约锁电子签约平台</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="collapse" id="backBtn" title="返回变更章面页">‹</button>
+      <h2>章面变更审批单</h2>
+      <div class="top-actions">
+        <button class="btn btn-approve" id="approveBtn" type="button">审批同意</button>
+        <button class="btn btn-reject" id="rejectBtn" type="button">审批拒绝</button>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="sheet">
+        <section class="card">
+          <div class="sheet-head">
+            <div class="sheet-title">黄埔公司-公章 · 章面变更审批<small>流程编号 QYS-SQ-2026-0021 · 当前流程由 AI 自动生成</small></div>
+            <span class="status-tag" id="sheetStatus">审批留痕中</span>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="flow-wrap">
+            <div class="flow-track"><div class="flow-fill" id="flowFill"></div></div>
+            <div class="nodes" id="nodes">
+              <div class="node done"><div class="node-dot">✓</div><div class="node-name">提交章面变更</div><div class="node-time">10:18</div></div>
+              <div class="node done"><div class="node-dot">✓</div><div class="node-name">AI 制度核验</div><div class="node-time">10:18</div></div>
+              <div class="node current"><div class="node-dot">3</div><div class="node-name">审批留痕（无需人工审批）</div><div class="node-time">进行中</div></div>
+              <div class="node"><div class="node-dot">4</div><div class="node-name">新章面生效归档</div><div class="node-time">待生效</div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-title"><span class="dot"></span>审批单基本信息</div>
+          <div class="info-grid">
+            <div class="info-item"><span class="k">申请类型</span><span class="v">章面变更（单位名称同步）</span></div>
+            <div class="info-item"><span class="k">印章名称</span><span class="v">黄埔公司-公章</span></div>
+            <div class="info-item"><span class="k">印章类型</span><span class="v">公章 · 圆形（直径 42mm）</span></div>
+            <div class="info-item"><span class="k">申请人</span><span class="v">周宇宙</span></div>
+            <div class="info-item"><span class="k">管理员 / 签章人</span><span class="v">周宇宙 / 李娜</span></div>
+            <div class="info-item"><span class="k">申请时间</span><span class="v">2026-12-24 10:18:00</span></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-title"><span class="dot"></span>章面变更对比</div>
+          <table class="diff-table">
+            <thead><tr><th style="width:26%;">变更项</th><th style="width:37%;">变更前</th><th style="width:37%;">变更后</th></tr></thead>
+            <tbody>
+              <tr><td>所属单位名称</td><td class="old">维森集团上海黄埔公司</td><td class="new">维森集团上海黄埔科技有限公司</td></tr>
+              <tr><td>章面环绕文字</td><td class="old">维森集团上海黄埔公司</td><td class="new">维森集团上海黄埔科技有限公司</td></tr>
+              <tr><td>印章名称 / 编号</td><td>黄埔公司-公章 / QYS-GZ-2026-0001</td><td>黄埔公司-公章 / QYS-GZ-2026-0001</td></tr>
+              <tr><td>章面规格 / 权限</td><td>圆形 42mm · 周宇宙 / 李娜</td><td>圆形 42mm · 周宇宙 / 李娜（不变）</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="card">
+          <div class="card-title"><span class="dot"></span>✦ AI 审批结论</div>
+          <div class="ai-conclusion">
+            <b>✦ AI 判断：无需人工审批，审批留痕后即可生效。</b><br />
+            本次变更仅同步所属单位名称与章面环绕文字，未改变印章名称、章种、规格、管理员与签章人及用印范围，未命中岗位互斥或越权用印等高风险规则，依据分级审批规则归入审批留痕类低风险变更。审批通过后自动生成新章面并归档旧章面。
+            <div class="basis"><b>命中制度：</b>《印章管理制度（通用版）》第二十三条（章面环绕文字须与组织全称一致）、第二十四条（单位名称变更后章面重制与台账更新）、第四十一条（变更分级审批）。</div>
+          </div>
+          <div class="precheck-toggle" id="precheckToggle">▸ 展开 AI 审批预审明细</div>
+          <div class="precheck-body" id="precheckBody">
+            ① 读取组织台账变更记录：所属单位名称已由「维森集团上海黄埔公司」更新为「维森集团上海黄埔科技有限公司」 → 通过<br />
+            ② 比对章面环文与组织全称：原环文不一致，AI 已生成新章面环文 → 已纠正<br />
+            ③ 核验印章类型、规格、编号与角色：均无变化，管理员与签章人岗位分离 → 通过<br />
+            ④ 判断审批路径：低风险信息同步类变更，无需人工审批，审批留痕后生效 → 无需通过
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  const toast = document.getElementById('toast'); let tt;
+  function showToast(m) { toast.textContent = m; toast.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('show'), 2400); }
+  document.getElementById('backBtn').addEventListener('click', () => { location.href = 'index-seal-face-change.html'; });
+  document.getElementById('precheckToggle').addEventListener('click', e => {
+    const b = document.getElementById('precheckBody');
+    b.classList.toggle('show');
+    e.target.textContent = b.classList.contains('show') ? '▾ 收起 AI 审批预审明细' : '▸ 展开 AI 审批预审明细';
+  });
+  document.getElementById('approveBtn').addEventListener('click', () => {
+    const st = document.getElementById('sheetStatus');
+    st.textContent = '已通过'; st.className = 'status-tag done';
+    document.querySelectorAll('#nodes .node').forEach((n, i) => { n.className = 'node done'; n.querySelector('.node-dot').textContent = '✓'; n.querySelector('.node-time').textContent = '10:19'; });
+    document.getElementById('flowFill').style.width = '100%';
+    document.getElementById('approveBtn').style.display = 'none';
+    document.getElementById('rejectBtn').style.display = 'none';
+    showToast('审批同意，新章面已生效并归档旧章面');
+  });
+  document.getElementById('rejectBtn').addEventListener('click', () => {
+    const st = document.getElementById('sheetStatus');
+    st.textContent = '已拒绝'; st.className = 'status-tag done';
+    document.getElementById('approveBtn').style.display = 'none';
+    document.getElementById('rejectBtn').style.display = 'none';
+    showToast('审批拒绝，章面保持不变');
+  });
+</script>
+<script src="role-nav.js?v=3"></script>
+</body>
+</html>

@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>印章列表 · 印控管理 · 章面变更入口v40</title>
+  <style>
+    :root {
+      --navy: #102c5c;
+      --blue: #2b7cf0;
+      --ink: #1b2941;
+      --muted: #78869a;
+      --line: #e7edf5;
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --success: #17a26b;
+      --success-soft: #e9f8f1;
+      --warning: #e0981a;
+      --danger: #e05050;
+      --shadow: 0 3px 14px rgba(28, 58, 102, 0.055);
+      --radius: 9px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; color: var(--ink); background: var(--bg);
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      font-size: 14px;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { height: 100vh; display: flex; overflow: hidden; }
+
+    /* ===== 左侧导航（沿用制度页） ===== */
+    .sidebar {
+      width: 208px; flex: 0 0 208px; height: 100vh;
+      background: linear-gradient(165deg, #12336b 0%, #0f2a58 55%, #0d244b 100%);
+      color: #dce8fa; display: flex; flex-direction: column;
+    }
+    .brand { height: 58px; display: flex; align-items: center; padding: 0 22px; gap: 10px; color: white; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .brand-mark { width: 21px; height: 21px; border: 3px solid white; border-radius: 3px; position: relative; }
+    .brand-mark::after { content: ""; position: absolute; width: 8px; height: 3px; right: -5px; bottom: -4px; background: white; transform: rotate(-42deg); border-radius: 2px; }
+    .brand-name { font-size: 17px; font-weight: 700; letter-spacing: .5px; }
+    .brand-sub { font-size: 8px; margin-left: -7px; margin-top: 20px; opacity: .8; }
+    .nav { padding: 14px 8px; }
+    a.nav-main { text-decoration:none; }
+    .nav-main { height: 42px; padding: 0 14px; display: flex; align-items: center; gap: 11px; color: #d9e5f7; border-radius: 4px; margin-bottom: 2px; }
+    .nav-main:hover, .nav-main.active { background: rgba(71, 125, 218, .36); color: white; }
+    .nav-main.active { font-weight: 600; }
+    .nav-icon { width: 18px; text-align: center; font-size: 16px; opacity: .95; }
+    .nav-chevron { margin-left: auto; font-size: 12px; color: #9db7dd; }
+    .nav-sub { display: none; margin: 0 0 5px 36px; }
+    .nav-group.expanded .nav-sub { display: block; }
+    .nav-sub a { height: 40px; display: flex; align-items: center; padding: 0 14px; color: #9db7dd; text-decoration: none; border-radius: 4px; }
+    .nav-sub a:hover { color: white; background: rgba(71,125,218,.2); }
+    .nav-sub a.selected { color: white; background: #416fc0; font-weight: 600; }
+    .nav-badge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 10px; font-size: 11px; text-align: center; line-height: 18px; background: #ef7d42; color: white; }
+    .sidebar-foot { margin-top: auto; padding: 14px 18px 18px; color: #89a6d4; font-size: 12px; border-top: 1px solid rgba(255,255,255,.08); }
+
+    /* ===== 顶部栏（不动） ===== */
+    .main { min-width: 0; min-height: 0; flex: 1; display: flex; flex-direction: column; }
+    .topbar { height: 58px; background: white; display: flex; align-items: center; padding: 0 22px; border-bottom: 1px solid var(--line); box-shadow: 0 1px 5px rgba(0,0,0,.03); }
+    .collapse { color: #6d7b8f; font-size: 20px; margin-right: 20px; }
+    .org-select { height: 32px; border: 1px solid #e3e9f1; border-radius: 4px; padding: 0 10px; color: #30415e; background: #f8fafc; }
+    .env { margin-left: 12px; padding: 4px 9px; border-radius: 12px; background: #f56c3a; color: white; font-size: 11px; }
+    .top-actions { margin-left: auto; display: flex; align-items: center; gap: 21px; color: #748196; }
+    .top-actions span { font-size: 17px; }
+    .top-actions .avatar { width: auto; min-width: 30px; height: 30px; padding: 0 7px; display: grid; place-items: center; border-radius: 15px; color: white; background: #55a7f4; font-size: 11px; letter-spacing: 0; white-space: nowrap; }
+
+    /* ===== 页面标题 ===== */
+    .page { padding: 18px 22px 22px; flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    .page-heading { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+    .heading-title { margin: 0; font-size: 20px; font-weight: 700; color: #172b4d; }
+    .heading-desc { color: #8a96a7; font-size: 12px; margin-top: 6px; }
+
+    /* ===== 印章列表主体：左组织树 + 右列表 ===== */
+    .seal-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 12px; flex: 1; min-height: 0; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+    /* 法人单位树 */
+    .org-panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .org-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 10px; font-size: 13px; font-weight: 600; color: #33435c; }
+    .org-head .gear { color: #8b98aa; font-size: 15px; cursor: pointer; }
+    .org-search-wrap { padding: 0 12px 10px; }
+    .org-search { width: 100%; height: 30px; border: 1px solid #e3e9f1; border-radius: 4px; padding: 0 9px; font-size: 12px; color: #445674; outline: none; }
+    .org-search:focus { border-color: #8eb9ee; }
+    .org-tree { flex: 1; overflow-y: auto; padding: 2px 8px 12px; }
+    .org-item { height: 34px; display: flex; align-items: center; gap: 7px; padding: 0 10px; border-radius: 4px; font-size: 12.5px; color: #4a5b74; cursor: pointer; }
+    .org-item:hover { background: #f4f8ff; }
+    .org-item.active { background: #eaf3ff; color: #1f6fd8; font-weight: 600; }
+    .org-item .org-count { margin-left: auto; color: #9aa6b5; font-size: 11px; }
+    .org-item .caret { color: #7f8da1; font-size: 10px; width: 10px; }
+
+    /* 右侧列表 */
+    .list-panel { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
+    .seal-tabs { display: flex; align-items: center; gap: 26px; padding: 0 18px; height: 46px; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+    .seal-tab { height: 46px; display: flex; align-items: center; font-size: 13px; color: #6d7b8f; position: relative; background: none; border: 0; padding: 0; }
+    .seal-tab.active { color: var(--blue); font-weight: 600; }
+    .seal-tab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--blue); border-radius: 2px; }
+    .seal-tab-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .btn { border: 1px solid #dfe6f0; border-radius: 4px; height: 30px; padding: 0 13px; background: white; color: #53637a; font-size: 12px; }
+    .btn:hover { border-color: #9ebeea; color: var(--blue); }
+    .btn-primary { border-color: var(--blue); background: var(--blue); color: white; }
+    .btn-primary:hover { background: #1f6fd8; color: white; }
+    .btn-ai { border-color: #cddff9; background: #f2f8ff; color: #2b6fc4; }
+    .btn-ai:hover { background: #e7f2ff; border-color: #9ebeea; }
+    .btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+
+    .status-bar { display: flex; align-items: center; gap: 8px; padding: 11px 18px; border-bottom: 1px solid #f0f2f6; flex: 0 0 auto; }
+    .status-bar .label { font-size: 12px; color: #93a0b0; margin-right: 4px; }
+    .status-chip { height: 26px; padding: 0 10px; border-radius: 13px; border: 1px solid #e8edf4; background: #f8fafc; color: #66768c; font-size: 12px; }
+    .status-chip b { margin-left: 3px; font-weight: 600; }
+    .status-chip.active { background: #eaf3ff; border-color: #cfe0fa; color: #1f6fd8; }
+    .status-bar .expand { margin-left: auto; color: #9aa6b5; cursor: pointer; font-size: 13px; }
+
+    .filter-bar { display: flex; align-items: center; gap: 9px; padding: 11px 18px; flex-wrap: wrap; flex: 0 0 auto; }
+    .fselect { height: 30px; border: 1px solid #e3e9f1; border-radius: 4px; color: #53647d; background: white; padding: 0 8px; font-size: 12px; }
+    .filter-bar .spacer { margin-left: auto; }
+    .text-action { color: #53647d; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+    .text-action:hover { color: var(--blue); }
+
+    .search-bar { display: flex; align-items: center; gap: 8px; padding: 0 18px 12px; flex: 0 0 auto; }
+    .search-input { width: 210px; height: 30px; border: 1px solid #e3e9f1; border-radius: 4px; padding: 0 10px; font-size: 12px; color: #445674; outline: none; }
+    .search-input:focus { border-color: #8eb9ee; box-shadow: 0 0 0 2px #eaf3ff; }
+    .btn-reset { color: #6d7b8f; }
+
+    .table-wrap { flex: 1; min-height: 0; overflow: auto; border-top: 1px solid #f0f2f6; }
+    .seal-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .seal-table th { font-size: 12px; color: #8b97a8; font-weight: 400; text-align: left; background: #f8fafc; height: 38px; padding: 0 14px; position: sticky; top: 0; z-index: 2; }
+    .seal-table td { height: 62px; padding: 0 14px; color: #445674; border-bottom: 1px solid #f0f2f6; font-size: 12px; }
+    .seal-table tr:hover td { background: #fafcff; }
+    .seal-table col.c-no { width: 50px; }
+    .seal-table col.c-seal { width: 220px; }
+    .seal-table col.c-spec { width: 140px; }
+    .seal-table col.c-status { width: 155px; }
+    .seal-table col.c-admin { width: 100px; }
+    .seal-table col.c-signer { width: 100px; }
+    .seal-table col.c-org { width: 190px; }
+    .seal-table col.c-op { width: 130px; }
+    .seal-cell { display: flex; align-items: center; gap: 11px; }
+    .seal-img { width: 42px; height: 42px; flex: 0 0 42px; display: block; }
+    .seal-name { color: #3c5579; font-weight: 500; line-height: 1.4; }
+    .seal-name-link:hover { color: var(--blue); text-decoration: underline; }
+    .tag-green { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 3px; color: #169866; background: var(--success-soft); border: 1px solid #c6ebd9; font-size: 11px; }
+    .tag-gray { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 3px; color: #7a5a5a; background: #f6f0f0; border: 1px solid #e8d8d8; font-size: 11px; }
+    .link-ok { color: #3f9e73; display: inline-flex; align-items: center; gap: 5px; }
+    .link-ok::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #3f9e73; }
+    .dash { color: #b9c2ce; }
+    .org-cell { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .op-link { color: var(--blue); cursor: pointer; }
+    .op-link:hover { text-decoration: underline; }
+    .op-more { color: var(--blue); cursor: pointer; margin-left: 12px; }
+    .gear-head { float: right; color: #9aa6b5; font-size: 13px; }
+
+    .pager { display: flex; align-items: center; justify-content: flex-end; gap: 7px; padding: 10px 18px; border-top: 1px solid var(--line); flex: 0 0 auto; font-size: 12px; color: #78869a; }
+    .pager .total { margin-right: 8px; }
+    .page-btn { min-width: 27px; height: 27px; border: 1px solid #e3e9f1; border-radius: 4px; background: white; color: #53647d; padding: 0 6px; }
+    .page-btn.active { background: var(--blue); border-color: var(--blue); color: white; }
+    .page-btn:disabled { opacity: .45; cursor: default; }
+    .page-ellipsis { color: #9aa6b5; padding: 0 2px; }
+    .page-size { height: 27px; border: 1px solid #e3e9f1; border-radius: 4px; color: #53647d; padding: 0 5px; margin-left: 6px; }
+    .empty { padding: 40px; text-align: center; color: #9aa6b5; font-size: 13px; }
+
+    @media (max-width: 1200px) {
+      .seal-layout { grid-template-columns: 180px minmax(0, 1fr); }
+      .seal-table col.c-seal { width: 200px; }
+    }
+
+    /* ===== AI 能力（印章列表） ===== */
+    .ai-overview { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; row-gap: 0; padding: 10px 16px 12px; margin-bottom: 12px; background: linear-gradient(100deg,#f5f9ff 0%,#f8fbff 65%,#fff 100%); border: 1px solid #dce9fb; border-radius: var(--radius); flex: 0 0 auto; }
+    .ai-ov-icon { width: 30px; height: 30px; flex: 0 0 30px; display: grid; place-items: center; border-radius: 9px; background: linear-gradient(135deg,#3a8aed,#7b6be8); color: #fff; font-size: 16px; }
+    .ai-ov-main { min-width: 0; }
+    .ai-ov-title { font-size: 12.5px; font-weight: 600; color: #24456f; }
+    .ai-ov-desc { margin-left: auto; font-size: 11.5px; color: #7f8fa6; white-space: nowrap; }
+    .ai-ov-stats { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .ai-stat { height: 26px; padding: 0 10px; border-radius: 13px; border: 1px solid #e3ebf6; background: #fff; color: #5a6a82; font-size: 11.5px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; transition: all .2s ease; }
+    .ai-stat:hover { border-color: #9ebeea; color: var(--blue); }
+    .ai-stat.active { background: #eaf3ff; border-color: #b7d4fa; color: #1f6fd8; font-weight: 600; }
+    .ai-stat b { font-weight: 700; }
+    .ai-stat .dot { width: 6px; height: 6px; border-radius: 50%; }
+    .ai-stat.ok .dot { background: var(--success); } .ai-stat.ok b { color: var(--success); }
+    .ai-stat.warn .dot { background: var(--warning); } .ai-stat.warn b { color: var(--warning); }
+    .ai-stat.high .dot { background: var(--danger); } .ai-stat.high b { color: var(--danger); }
+    .ai-ov-btns { display: flex; align-items: center; gap: 6px; padding-left: 10px; border-left: 1px solid #e3ebf6; }
+    .ai-mini-btn { height: 26px; padding: 0 10px; border-radius: 4px; border: 1px solid #d6e4f8; background: #fff; color: #2b6fc4; font-size: 11.5px; white-space: nowrap; }
+    .ai-mini-btn:hover { background: #eaf3ff; border-color: #a8c8f2; }
+    .ai-mini-btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .ai-mini-btn.primary:hover { background: #1f6fd8; }
+    .ai-mini-btn:disabled { opacity: .62; cursor: default; }
+    .ai-mini-btn.rescan { min-width: 86px; text-align: center; background: linear-gradient(135deg,#3a8aed,#665ee0); border-color: transparent; color: #fff; font-weight: 600; }
+    .ai-mini-btn.rescan:disabled { opacity: .78; }
+
+    /* 巡检进行中：仅第一行内嵌进度条，统计与审查结果待巡检完成后展示；统计区保留占位，使「巡检中…」与「↻ 重新巡检」为同一按钮的同一位置 */
+    body.scanning .ai-ov-stats { visibility: hidden !important; pointer-events: none; }
+    body.scanning .ai-badge[data-ai-exam] { pointer-events: none; }
+    .ai-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #e4eefb; display: none; }
+    body.scanning .ai-progress { display: block; }
+    .ai-progress i { display: block; height: 100%; width: 0; border-radius: 0 3px 3px 0; background: linear-gradient(90deg,#3a8aed,#665ee0,#2bb47d); transition: width .16s linear; }
+    .org-change-tip { display: none; align-items: center; gap: 10px; margin-bottom: 10px; padding: 9px 14px; border-radius: 8px; background: #fff8eb; border: 1px solid #f6dfb4; color: #8a5d16; font-size: 12px; line-height: 1.6; }
+    .org-change-tip.show { display: flex; }
+    body.scanning .org-change-tip { display: none !important; }
+    .org-change-tip b { color: #6b4410; }
+    .org-change-tip .oc-btn { margin-left: auto; flex: 0 0 auto; border: 0; border-radius: 5px; padding: 5px 12px; background: #e0981a; color: #fff; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+    .org-change-tip .oc-btn:hover { background: #c98210; }
+    .ai-badge.changed { animation: rsPulse 1.4s ease 2; }
+    @keyframes rsPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(23,162,107,0); } 50% { box-shadow: 0 0 0 4px rgba(23,162,107,.28); } }
+
+    .list-with-ai { display: block; flex: 1; min-height: 0; }
+
+    /* 表格合规状态列 */
+    .status-cell { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .ai-cell { display: flex; align-items: center; }
+    .ai-badge { display: inline-flex; align-items: center; gap: 4px; height: 21px; padding: 0 7px; border-radius: 10px; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+    .ai-badge.ok { background: var(--success-soft); color: var(--success); }
+    .ai-badge.warn { background: #fdf5e6; color: #c78312; }
+    .ai-badge.high { background: #fdf0f0; color: var(--danger); }
+    .ai-badge[data-ai-exam] { cursor: pointer; border: 1px solid transparent; }
+    .ai-badge[data-ai-exam]:hover { border-color: #9ebeea; box-shadow: 0 0 0 2px rgba(43,124,240,.1); }
+
+    /* 右侧 AI 助手 */
+    .ai-panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .ai-head { display: flex; align-items: center; gap: 9px; padding: 13px 14px 11px; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+    .ai-avatar { width: 30px; height: 30px; flex: 0 0 30px; display: grid; place-items: center; border-radius: 9px; background: linear-gradient(135deg,#3a8aed,#7b6be8); color: #fff; font-size: 16px; }
+    .ai-name { font-weight: 600; font-size: 13px; color: #1e3558; }
+    .ai-sub { color: #8b99ac; font-size: 10.5px; margin-top: 3px; }
+    .ai-head .ai-close { margin-left: auto; border: 0; background: none; color: #9aa6b5; font-size: 16px; padding: 2px 5px; }
+    .ai-head .ai-close:hover { color: var(--blue); }
+    .ai-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 13px 14px; }
+    .ai-intro { padding: 9px 11px; border-radius: 7px; background: linear-gradient(180deg,#f8fbff,#f3f7fd); border: 1px solid #e0eaf7; color: #526681; font-size: 11.5px; line-height: 1.65; }
+    .ai-intro b { color: #2e5e9d; }
+    .ai-card { margin-top: 10px; padding: 10px 11px; border-radius: 7px; border: 1px solid #e4ebf4; background: #fff; }
+    .ai-card-title { font-size: 11.5px; font-weight: 600; color: #33577f; display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+    .ai-card-title .ic { width: 17px; height: 17px; display: grid; place-items: center; border-radius: 5px; background: #eaf3ff; color: #2b7cf0; font-size: 10px; }
+    .ai-card p { margin: 0; font-size: 11.5px; color: #5a6a82; line-height: 1.65; }
+    .ai-card-actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .ai-link-btn { height: 24px; padding: 0 9px; border-radius: 4px; border: 1px solid #d6e4f8; background: #f5f9ff; color: #2b6fc4; font-size: 11px; }
+    .ai-link-btn:hover { background: #eaf3ff; }
+    .ai-quick { display: flex; gap: 5px; flex-wrap: wrap; padding: 9px 13px 0; flex: 0 0 auto; }
+    .ai-quick button { height: 24px; padding: 0 8px; border-radius: 11px; border: 1px solid #e1e9f4; background: #fafcff; color: #5b7396; font-size: 10.5px; }
+    .ai-quick button:hover { border-color: #a8c8f2; color: var(--blue); background: #f2f8ff; }
+    .ai-input-row { display: flex; gap: 6px; padding: 10px 13px 12px; flex: 0 0 auto; }
+    .ai-input { flex: 1; min-width: 0; height: 32px; border: 1px solid #e0e7f0; border-radius: 5px; padding: 0 9px; font-size: 11.5px; color: #33455f; outline: none; }
+    .ai-input:focus { border-color: #8eb9ee; box-shadow: 0 0 0 2px #eaf3ff; }
+    .ai-send { height: 32px; padding: 0 12px; border: 0; border-radius: 5px; background: var(--blue); color: #fff; font-size: 11.5px; }
+    .ai-send:hover { background: #1f6fd8; }
+    .ai-msg { margin-top: 10px; padding: 8px 10px; border-radius: 7px; font-size: 11.5px; line-height: 1.65; }
+    .ai-msg.user { background: #eaf3ff; color: #24456f; margin-left: 26px; }
+    .ai-msg.bot { background: #f7f9fc; border: 1px solid #e8eef6; color: #465774; }
+    .ai-msg.thinking { color: #8b99ac; }
+    .ai-result-list { margin: 6px 0 0; padding-left: 16px; }
+    .ai-result-list li { margin: 3px 0; }
+    .ai-result-list li a { color: #2b7cf0; cursor: pointer; }
+
+    /* AI 体检抽屉 */
+    .ai-drawer-mask { position: fixed; inset: 0; background: rgba(16,35,66,.36); z-index: 60; display: none; }
+    .ai-drawer-mask.show { display: block; }
+    .ai-drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 460px; max-width: 94vw; background: #fff; box-shadow: -6px 0 28px rgba(16,44,92,.16); display: flex; flex-direction: column; }
+    .ai-drawer-head { display: flex; align-items: center; gap: 9px; padding: 15px 18px; border-bottom: 1px solid var(--line); }
+    .ai-drawer-head .t { font-size: 15px; font-weight: 700; color: #1d3557; }
+    .ai-drawer-head .x { margin-left: auto; border: 0; background: none; font-size: 19px; color: #93a0b0; }
+    .ai-drawer-head .x:hover { color: var(--danger); }
+    .ai-drawer-body { flex: 1; overflow-y: auto; padding: 16px 18px 24px; }
+    .exam-hero { display: flex; align-items: center; gap: 14px; padding: 14px 15px; border-radius: 8px; background: linear-gradient(125deg,#f3f8ff,#f9fbff); border: 1px solid #dce9fb; }
+    .exam-score { width: 58px; height: 58px; flex: 0 0 58px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 3px solid var(--success); color: var(--success); font-size: 19px; font-weight: 700; }
+    .exam-score.warn { border-color: var(--warning); color: var(--warning); }
+    .exam-score.high { border-color: var(--danger); color: var(--danger); }
+    .exam-score small { display: block; font-size: 9px; font-weight: 400; color: #93a0b0; text-align: center; margin-top: -2px; }
+    .exam-name { font-size: 14px; font-weight: 700; color: #1d3557; }
+    .exam-meta { margin-top: 5px; font-size: 11.5px; color: #78869a; line-height: 1.7; }
+    .exam-summary { margin-top: 12px; padding: 11px 13px; border-radius: 7px; border: 1px solid #e4ebf4; font-size: 12px; color: #465774; line-height: 1.75; }
+    .exam-summary b { color: #24456f; }
+    .exam-sec-h { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: #253b5e; margin: 16px 0 9px; }
+    .exam-sec-h::before { content:""; width: 3px; height: 13px; border-radius: 2px; background: var(--blue); }
+    .exam-item { padding: 10px 12px; border: 1px solid var(--line); border-radius: 7px; margin-bottom: 8px; background: #fff; }
+    .exam-item.high { border-left: 3px solid var(--danger); }
+    .exam-item.warn { border-left: 3px solid var(--warning); }
+    .exam-item.ok { border-left: 3px solid var(--success); }
+    .exam-item-h { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: #33455f; }
+    .exam-tag { font-size: 10px; padding: 1px 7px; border-radius: 9px; font-weight: 600; }
+    .exam-tag.high { background: #fdf0f0; color: var(--danger); }
+    .exam-tag.warn { background: #fdf5e6; color: #c78312; }
+    .exam-tag.ok { background: var(--success-soft); color: var(--success); }
+    .exam-basis { margin-top: 6px; font-size: 11px; color: #7c8ba3; }
+    .exam-basis b { color: #2b5e9d; font-weight: 600; }
+    .exam-advice { margin-top: 5px; font-size: 11.5px; color: #465774; }
+    .exam-foot { display: flex; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); background: #fafcff; }
+    .exam-foot .btn { height: 32px; }
+    @media (max-width: 1200px) {
+      .list-with-ai { grid-template-columns: minmax(0, 1fr) 290px; }
+      .ai-overview { flex-wrap: wrap; }
+      .ai-ov-stats { margin-left: 0; }
+    }
+  </style>
+</head>
+<body class="scanning">
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark"></span><span class="brand-name">契约锁</span><span class="brand-sub">qiyuesuo.com</span></div>
+    <nav class="nav">
+      <div class="nav-main"><span class="nav-icon">⌂</span><span>首页</span></div>
+      <div class="nav-main"><span class="nav-icon">▣</span><span>文件签署</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-main"><span class="nav-icon">▤</span><span>模板管理</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-group expanded">
+        <div class="nav-main active"><span class="nav-icon">♟</span><span>印章管控</span><span class="nav-chevron">⌃</span></div>
+        <div class="nav-sub">
+          <a href="index-seal-center.html">印控中心</a>
+          <a href="#" class="selected" id="menuSealList">印章列表</a>
+          <a href="index-seal-approval-list.html">印章审批<span class="nav-badge">1</span></a>
+          <a href="index-seal-risk-list.html">印章风险<span class="nav-badge">1</span></a>
+        </div>
+      </div>
+      <a href="index-optimized.html" class="nav-main"><span class="nav-icon">▤</span><span>制度管理</span></a>
+      <div class="nav-main"><span class="nav-icon">⌘</span><span>组织成员</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-main"><span class="nav-icon">▣</span><span>证书管理</span></div>
+      <div class="nav-main"><span class="nav-icon">▱</span><span>存证出证</span></div>
+      <div class="nav-main"><span class="nav-icon">▥</span><span>费用管理</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-main"><span class="nav-icon">▤</span><span>统计报表</span></div>
+      <div class="nav-main"><span class="nav-icon">⌕</span><span>系统审计</span></div>
+      <div class="nav-main"><span class="nav-icon">⚙</span><span>系统设置</span><span class="nav-chevron">⌄</span></div>
+    </nav>
+    <div class="sidebar-foot">© 契约锁电子签约平台</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="collapse">☰</div>
+      <select class="org-select" aria-label="组织选择"><option>旗开得胜股份有限公司</option></select>
+      <span class="env">测试系统</span>
+      <div class="top-actions">
+        <span title="快速入口">⚡</span><span title="待办事项">☑</span><span title="消息通知">🔔</span><span title="帮助中心">?</span><span title="更多">···</span><span class="avatar" title="周宇宙">周宇宙</span>
+      </div>
+    </header>
+
+    <section class="page">
+      <div class="page-heading">
+        <div><h1 class="heading-title">印章列表</h1><div class="heading-desc">集中管理电子印章、物理印章、Ukey 印章与移动印章的全生命周期</div></div>
+      </div>
+
+      <!-- AI 巡检概览 -->
+      <div class="ai-overview">
+        <div class="ai-ov-icon">✦</div>
+        <div class="ai-ov-main">
+          <div class="ai-ov-title">AI 印章合规巡检</div>
+        </div>
+        <div class="ai-ov-desc" id="aiScanDesc">巡检完成 · 发现 1 枚印章单位名称变更，需同步变更章面</div>
+        <div class="ai-ov-stats">
+          <button class="ai-stat" data-ai-filter="all"><span class="dot"></span>全部 <b id="aiCountAll">0</b></button>
+          <button class="ai-stat ok" data-ai-filter="ok"><span class="dot"></span>合规 <b id="aiCountOk">0</b></button>
+          <button class="ai-stat warn" data-ai-filter="warn"><span class="dot"></span>需关注 <b id="aiCountWarn">0</b></button>
+          <button class="ai-stat high" data-ai-filter="high"><span class="dot"></span>高风险 <b id="aiCountHigh">0</b></button>
+        </div>
+        <div class="ai-ov-btns">
+          <button class="ai-mini-btn rescan" id="btnRescan" type="button">↻ 重新巡检</button>
+        </div>
+
+        <!-- 进度条融合在第一行底部，巡检中显示，完成后隐藏 -->
+        <div class="ai-progress" id="aiProgress"><i id="aiProgressFill"></i></div>
+      </div>
+
+      <div class="org-change-tip show" id="orgChangeTip">
+        <span style="font-size:15px;">✦</span>
+        <span><b>巡检发现单位名称变更：</b>「黄埔公司-公章」所属单位由「维森集团上海黄埔公司」变更为「维森集团上海黄埔科技有限公司」，章面环绕文字需同步变更。</span>
+        <button class="oc-btn" id="gotoFaceChange" type="button">变更章面 ›</button>
+      </div>
+
+      <div class="list-with-ai" id="listWithAi">
+      <div class="seal-layout">
+        <!-- 左侧法人单位 -->
+        <aside class="panel org-panel">
+          <div class="org-head"><span>所属法人单位</span><span class="gear">⚙</span></div>
+          <div class="org-search-wrap"><input class="org-search" id="orgSearch" placeholder="输入单位名称搜索" /></div>
+          <div class="org-tree" id="orgTree">
+            <div class="org-item active" data-org="all"><span class="caret">⌄</span>全部<span class="org-count">214</span></div>
+            <div class="org-item" data-org="zt"><span class="caret">›</span>众泰科技<span class="org-count">145</span></div>
+          </div>
+        </aside>
+
+        <!-- 右侧列表 -->
+        <section class="panel list-panel">
+          <div class="seal-tabs">
+            <button class="seal-tab active" data-tab="electronic">电子印章</button>
+            <button class="seal-tab" data-tab="physical">物理印章</button>
+            <button class="seal-tab" data-tab="ukey">Ukey印章</button>
+            <button class="seal-tab" data-tab="mobile">移动印章</button>
+            <div class="seal-tab-actions">
+              <button class="btn btn-primary btn-sm" id="btnCreateSeal">＋ 制作印章</button>
+              <button class="btn btn-sm">更多 ▾</button>
+            </div>
+          </div>
+
+          <div class="status-bar">
+            <span class="label">状态</span>
+            <button class="status-chip active">已启用 <b>135</b></button>
+            <button class="status-chip">已停用 <b>4</b></button>
+            <button class="status-chip">已失效 <b>2</b></button>
+            <button class="status-chip">已注销 <b>4</b></button>
+            <span class="expand" title="展开更多状态">⌃</span>
+          </div>
+
+          <div class="filter-bar">
+            <select class="fselect"><option>印章类型：全部</option><option>圆形印章</option><option>长方形印章</option></select>
+            <select class="fselect"><option>所属组织：全部</option><option>众泰科技</option></select>
+            <select class="fselect"><option>管理员：全部</option></select>
+            <select class="fselect"><option>创建人：全部</option></select>
+            <select class="fselect"><option>制章人：全部</option></select>
+            <span class="text-action">更多 ▾</span>
+            <span class="spacer"></span>
+            <span class="text-action">🕒 创建时间</span>
+            <span class="text-action">☑ 批量操作</span>
+            <span class="text-action">⇩ 导出</span>
+          </div>
+
+          <div class="search-bar">
+            <input class="search-input" id="sealSearch" placeholder="请输入印章名称" />
+            <span class="text-action">高级筛选 ▾</span>
+            <button class="btn btn-primary btn-sm" id="btnQuery">查询</button>
+            <button class="btn btn-sm btn-reset" id="btnReset">重置</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="seal-table">
+              <colgroup>
+                <col class="c-no"><col class="c-seal"><col class="c-spec"><col class="c-status"><col class="c-admin"><col class="c-signer"><col class="c-org"><col class="c-op">
+              </colgroup>
+              <thead><tr>
+                <th>序号</th>
+                <th>印章<span class="gear-head">⚙</span></th>
+                <th>印章规格</th>
+                <th>状态 / 合规状态</th>
+                <th>管理员</th>
+                <th>签章人</th>
+                <th>印章所属法人单位</th>
+                <th>操作</th>
+              </tr></thead>
+              <tbody id="sealRows"></tbody>
+            </table>
+            <div class="empty" id="emptyTip" style="display:none;">未查询到匹配的印章</div>
+          </div>
+
+          <div class="pager">
+            <span class="total" id="pageTotal">共 145 条</span>
+            <button class="page-btn" id="prevPage">‹</button>
+            <span id="pageNums"></span>
+            <button class="page-btn" id="nextPage">›</button>
+            <select class="page-size"><option>10条/页</option><option selected>20条/页</option><option>50条/页</option></select>
+          </div>
+        </section>
+      </div>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- AI 体检抽屉 -->
+<div class="ai-drawer-mask" id="aiDrawerMask">
+  <div class="ai-drawer">
+    <div class="ai-drawer-head">
+      <div class="ai-avatar" style="width:26px;height:26px;flex-basis:26px;font-size:14px;">✦</div>
+      <div class="t" id="examTitle">印章 AI 合规体检</div>
+      <button class="x" id="examClose" title="关闭">×</button>
+    </div>
+    <div class="ai-drawer-body" id="examBody"></div>
+    <div class="exam-foot">
+      <button class="btn btn-primary" id="examFixBtn">生成整改方案</button>
+      <button class="btn btn-ai" id="examGotoBtn">进入印章详情 ›</button>
+      <button class="btn" id="examCloseBtn">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 印章数据（真实企业名称）
+  const rawSeals = [
+    ['上海众泰恒信科技有限公司', '张伟', '李娜'],
+    ['上海宪安通达汽车技术有限公司', '陈静', '刘洋'],
+    ['纳恩瑞达实验设备有限公司', '赵敏', '—'],
+    ['财信安科防伪技术有限公司', '张伟', '孙磊'],
+    ['上海振华宏远重工集团有限公司', '王芳', '周宇宙'],
+    ['上海电气智联股份有限公司', '李娜', '陈静'],
+    ['华信银行股份有限公司上海分行', '刘洋', '赵敏'],
+    ['平安泰和保险股份有限公司上海分公司', '孙磊', '王芳'],
+    ['上海建晟工程集团股份有限公司', '周宇宙', '张伟'],
+    ['浦发瑞丰银行股份有限公司', '陈静', '李娜'],
+    ['携程云途（上海）网络科技有限公司', '赵敏', '刘洋'],
+    ['上海大众鹏程汽车有限公司', '王芳', '孙磊'],
+    ['上海贝尔信通股份有限公司', '李娜', '周宇宙'],
+    ['宝山金汇钢铁股份有限公司', '张伟', '陈静'],
+    ['上海康博医药集团股份有限公司', '刘洋', '王芳'],
+    ['上海空港嘉业股份有限公司', '孙磊', '赵敏'],
+    ['东方航宇航空股份有限公司', '周宇宙', '李娜'],
+    ['上海国际港航（集团）股份有限公司', '陈静', '张伟'],
+    ['腾云智创（上海）科技有限公司', '赵敏', '刘洋'],
+    ['华晨博远技术有限公司上海研究所', '王芳', '孙磊'],
+    ['阿瑞巴（中国）网络有限公司上海分公司', '李娜', '周宇宙'],
+    ['上海京东盛达贸易有限公司', '张伟', '陈静'],
+    ['上海小米智联信息服务有限公司', '刘洋', '王芳'],
+    ['字节星河（上海）科技有限公司', '孙磊', '赵敏'],
+    ['上海美团优行科技有限公司', '周宇宙', '李娜'],
+    ['上海携程远途国际旅行社有限公司', '陈静', '张伟'],
+    ['上海陆家鑫金融贸易区开发股份有限公司', '赵敏', '刘洋'],
+    ['上海张江科创园区开发股份有限公司', '王芳', '孙磊'],
+    ['上海外高瑞桥集团股份有限公司', '李娜', '周宇宙'],
+    ['上海锦江华庭酒店股份有限公司', '张伟', '陈静'],
+    ['上海光明优品食品（集团）有限公司', '刘洋', '王芳'],
+    ['上海百汇联华集团股份有限公司', '孙磊', '赵敏'],
+    ['上海友誼万嘉集团股份有限公司', '周宇宙', '李娜'],
+    ['上海新纪元商业股份有限公司', '陈静', '张伟'],
+    ['上海第一百货八佰伴有限公司', '赵敏', '刘洋'],
+    ['上海环球贸港商业管理有限公司', '王芳', '孙磊'],
+    ['上海静安嘉禾中心管理有限公司', '李娜', '周宇宙'],
+    ['上海国金汇通商场有限公司', '张伟', '陈静'],
+    ['上海恒隆景苑广场管理有限公司', '刘洋', '王芳'],
+    ['上海来福佳士广场管理有限公司', '孙磊', '赵敏']
+  ];
+  const specs = ['圆形（直径42mm）', '圆形（直径40mm）', '圆形（直径45mm）', '圆形（直径38mm）'];
+  // 置顶演示印章：第一枚为承接原黄埔公司公章风险的已停用高风险章，第二枚为新刻制通过的黄埔公司-公章
+  const demoSeal = ['黄埔公司-发票专用章', '李四', '李四', '维森集团上海黄埔公司', '已停用'];
+  const newSeal = ['黄埔公司-公章', '周宇宙', '李娜', '维森集团上海黄埔公司', '已启用'];
+  const allRaw = [demoSeal, newSeal].concat(rawSeals);
+  const BASIS = {
+    separate: '《印章管理制度（通用版）》第十五条、第二十五条',
+    manager: '《印章管理制度（通用版）》第二十七条 · 规则「每枚印章应配置专属管理员」',
+    fields: '《台账档案与信息化监督规范》第六十三条 · 一章一账、用印登记完整',
+    auth: '《电子印章与电子签署管理规范》第三十一条、第四十七条',
+    level: '《印章管理制度（通用版）》第四十一条 · 重要事项分级审批',
+    org: '《印章管理制度（通用版）》第二十七条 · 申请组织与用印组织必须一致'
+  };
+
+  // 依据制度规则生成每枚印章的 AI 体检档案
+  function buildAiProfile(s, i) {
+    const issues = [];
+    const add = (severity, title, basis, advice) => issues.push({ severity, title, basis, advice });
+    if (s.isNewSeal) {
+      add('ok', '刻制审批与备案完整：已按重要事项分级审批通过并完成备案启用', BASIS.level, '无需调整，保持审批与备案留痕');
+      add('ok', '不相容岗位分离合规：管理员「' + s.admin + '」与签章人「' + s.signer + '」为不同人员', BASIS.separate, '无需调整，继续保持岗位分离');
+      add('ok', '制章基础信息完整：印章编号、归属部门、生效日期、使用场景等均已维护', BASIS.fields, '无需补全');
+      add('ok', '签署校验合规：签署人身份验证并使用云证书，无风险', BASIS.auth, '保持当前配置');
+      add('ok', '组织归属与规格一致：' + s.org + ' · ' + s.spec, BASIS.org, '无需调整');
+    } else if (s.demo) {
+      if (s.admin === s.signer) {
+        add('high', '管理员与签章人为同一人（' + s.admin + '），违反不相容岗位分离', BASIS.separate, '发起「变更权限」流程，分离管理员与签章人角色');
+      }
+      add('warn', '印章角色配置不完整：查看人为空', BASIS.manager, '补齐查看人，并核验管理员与签章人岗位分离');
+      add('warn', '制章基础信息 6 项未维护（印章编号、归属部门、生效日期、使用场景等）', BASIS.fields, '按制章字段要求补全信息，支持生成 AI 补全草稿');
+      add('ok', '签署校验合规：签署人身份验证并使用云证书，无风险', BASIS.auth, '保持当前配置，无需调整');
+      add('ok', '组织归属与规格一致：' + s.org + ' · ' + s.spec, BASIS.org, '无需调整');
+    } else {
+      if (s.admin === s.signer) {
+        add('high', '管理员与签章人为同一人（' + s.admin + '），违反不相容岗位分离', BASIS.separate, '发起「变更权限」流程，分离管理员与签章人角色');
+      }
+      if (s.signer === '—') {
+        add('warn', '未配置签章人，影响签署权限分配与用印追溯', BASIS.manager, '补充签章人并完成身份核验');
+      }
+      if (i % 11 === 0 && !s.ledgerFixed) {
+        add('warn', '台账字段完整度不足：材质、存放、刻制日期等未维护', BASIS.fields, '按一章一账要求补全登记信息');
+      }
+    }
+    const high = issues.some(x => x.severity === 'high');
+    const warn = issues.some(x => x.severity === 'warn');
+    const level = high ? 'high' : warn ? 'warn' : 'ok';
+    const score = high ? 58 : warn ? 74 : 96;
+    const conclusion = high
+      ? '命中高风险规则，存在不相容岗位未分离问题，建议阻断相关权限并优先整改。'
+      : warn
+        ? '存在需关注的配置或台账缺口，暂不阻断使用，建议按制度要求在规定时限内完善。'
+        : '角色配置、台账字段与签署校验均符合当前生效制度要求。';
+    if (!issues.length) add('ok', '全部检查项通过', BASIS.level, '保持当前配置并定期复核');
+    return { level, score, issues, conclusion };
+  }
+
+  const seals = allRaw.map((r, i) => {
+    const s = {
+      name: r[0], admin: r[1], signer: r[2], org: r[3] || r[0],
+      spec: i === 0 ? '椭圆形（40×30mm）' : i === 1 ? '圆形（直径42mm）' : specs[i % specs.length],
+      status: r[4] || '已启用', shape: i === 0 ? 'oval' : 'circle',
+      demo: i === 0, isNewSeal: i === 1,
+      type: i === 0 ? '发票专用章' : '公章'
+    };
+    s.ai = buildAiProfile(s, i);
+    return s;
+  });
+
+  // 生成红色印章 SVG
+  function sealSVG(shape, text, idx) {
+    const star = '22,15 23.6,19.8 28.7,19.8 24.6,22.8 26.1,27.7 22,24.7 17.9,27.7 19.4,22.8 15.3,19.8 20.4,19.8';
+    if (shape === 'rect') {
+      return '<svg class="seal-img" viewBox="0 0 44 44"><rect x="12" y="6" width="20" height="32" rx="1.5" fill="none" stroke="#cf3a3a" stroke-width="2.4"/><text x="22" y="20" fill="#cf3a3a" font-size="9" text-anchor="middle">个人</text><text x="22" y="31" fill="#cf3a3a" font-size="6" text-anchor="middle">专用章</text></svg>';
+    }
+    if (shape === 'oval') {
+      return '<svg class="seal-img" viewBox="0 0 44 44"><ellipse cx="22" cy="22" rx="19" ry="14" fill="none" stroke="#cf3a3a" stroke-width="2.2"/>' +
+        '<ellipse cx="22" cy="22" rx="16.5" ry="11.5" fill="none" stroke="#cf3a3a" stroke-width="0.8"/>' +
+        '<text x="22" y="19" fill="#cf3a3a" font-size="6" text-anchor="middle">发票专用章</text>' +
+        '<text x="22" y="29" fill="#cf3a3a" font-size="5" text-anchor="middle">维森黄埔</text></svg>';
+    }
+    const arcId = 'sealArc' + idx;
+    const short = text.length > 8 ? text.slice(0, 8) : text;
+    return '<svg class="seal-img" viewBox="0 0 44 44">' +
+      '<defs><path id="' + arcId + '" d="M 6,22 A 16,16 0 0,1 38,22"/></defs>' +
+      '<circle cx="22" cy="22" r="18.5" fill="none" stroke="#cf3a3a" stroke-width="2.2"/>' +
+      '<circle cx="22" cy="22" r="15.6" fill="none" stroke="#cf3a3a" stroke-width="0.8"/>' +
+      '<text fill="#cf3a3a" font-size="6"><textPath href="#' + arcId + '" startOffset="50%" text-anchor="middle">' + short + '</textPath></text>' +
+      '<polygon points="' + star + '" fill="#cf3a3a"/>' +
+      '</svg>';
+  }
+
+  /* 从发票专用章详情返回时，同步详情页整改结果：已启用、合规无风险 */
+  let invoiceFixed = null;
+  try {
+    invoiceFixed = JSON.parse(sessionStorage.getItem('sealInvoiceFixed') || 'null');
+    sessionStorage.removeItem('sealInvoiceFixed');
+  } catch (e) { invoiceFixed = null; }
+  if (invoiceFixed && invoiceFixed.name === '黄埔公司-发票专用章') {
+    const s = seals.find(x => x.name === '黄埔公司-发票专用章');
+    if (s) {
+      s.status = '已启用';
+      if (invoiceFixed.admin) s.admin = invoiceFixed.admin;
+      if (invoiceFixed.signer && invoiceFixed.signer !== '—') s.signer = invoiceFixed.signer;
+      s.ai = {
+        level: 'ok', score: 96,
+        issues: [
+          { severity: 'ok', title: '权限交接已完成：管理员「' + s.admin + '」与签章人「' + s.signer + '」岗位分离，印章已恢复启用', basis: '《印章管理制度（通用版）》第十五条、第二十五条、第四十一条 · 岗位分离并留痕后解除风险', advice: '无需调整，保持交接记录' },
+          { severity: 'ok', title: '印章角色配置完整，基础信息与台账字段符合归档要求', basis: '《印章管理制度（通用版）》第二十七条 · 每枚印章应配置专属管理员与完整角色', advice: '无需调整' }
+        ],
+        conclusion: '岗位分离已按制度整改完成，角色配置、台账字段与签署校验均符合当前生效制度要求，无风险。'
+      };
+    }
+  }
+
+  let filteredData = seals.slice();
+  let aiRiskFilter = 'all';
+  let currentPage = 1;
+  let pageSize = 20;
+
+  function getVisibleData() {
+    return aiRiskFilter === 'all' ? filteredData : filteredData.filter(s => s.ai.level === aiRiskFilter);
+  }
+  function updateAiCounts() {
+    const all = seals.length;
+    const high = seals.filter(s => s.ai.level === 'high').length;
+    const warn = seals.filter(s => s.ai.level === 'warn').length;
+    const ok = seals.filter(s => s.ai.level === 'ok').length;
+    document.getElementById('aiCountAll').textContent = all;
+    document.getElementById('aiCountHigh').textContent = high;
+    document.getElementById('aiCountWarn').textContent = warn;
+    document.getElementById('aiCountOk').textContent = ok;
+    const brief = document.getElementById('aiHighBrief');
+    if (brief) {
+      const highNames = seals.filter(s => s.ai.level === 'high').map(s => s.name);
+      brief.textContent = high
+        ? '检测到 ' + high + ' 枚印章存在管理员与签章人为同一人的情况（' + highNames.slice(0, 3).join('、') + (highNames.length > 3 ? ' 等' : '') + '），违反不相容岗位分离要求，建议优先发起权限变更。'
+        : '未检测到管理员与签章人为同一人的情况，岗位分离核验通过。';
+    }
+  }
+  const aiLevelText = { ok: '合规', warn: '需关注', high: '高风险' };
+
+  function setDetailCtx(s) {
+    const ctx = {
+      seal: s.name, org: s.org, admin: s.admin, signer: s.signer,
+      spec: s.spec, type: s.type || '公章', status: s.status
+    };
+    if (s.isNewSeal) ctx.new = '1';
+    try { sessionStorage.setItem('sealDetailCtx', JSON.stringify(ctx)); } catch (e) {}
+  }
+  function detailHref(s) { return 'index-seal-detail.html#' + encodeURIComponent(s ? s.name : ''); }
+  document.addEventListener('click', e => {
+    const link = e.target.closest('a.seal-name-link');
+    if (link) {
+      const row = link.closest('tr');
+      const idx = row ? parseInt(row.firstElementChild.textContent, 10) - 1 : -1;
+      const s = getVisibleData()[idx];
+      if (s) setDetailCtx(s);
+    }
+  });
+  function renderTable() {
+    const visible = getVisibleData();
+    const total = visible.length;
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+    if (currentPage > pages) currentPage = pages;
+    const start = (currentPage - 1) * pageSize;
+    const pageData = visible.slice(start, start + pageSize);
+    const tbody = document.getElementById('sealRows');
+    tbody.innerHTML = pageData.map((s, i) => {
+      const globalIdx = start + i;
+      const name = s.name.length > 18 ? s.name.slice(0, 18) + '…' : s.name;
+      const ai = s.ai;
+      const firstIssue = ai.issues.find(x => x.severity !== 'ok');
+      const tip = firstIssue ? firstIssue.title : '全部检查项通过';
+      const displayLevel = scanDone ? ai.level : 'ok';
+      const displayStatus = scanDone ? s.status : '已启用';
+      const cellTip = scanDone ? tip : '首次审查中，暂按已启用、合规展示，审查完成后更新对应状态';
+      return '<tr title="' + s.name + '">' +
+        '<td>' + (globalIdx + 1) + '</td>' +
+        '<td><div class="seal-cell">' + sealSVG(s.shape, s.name, globalIdx) + '<a class="seal-name seal-name-link" href="' + detailHref(s) + '" title="点击进入印章详情">' + name + '</a></div></td>' +
+        '<td>' + s.spec + '</td>' +
+        '<td><div class="status-cell"><span class="' + (displayStatus === '已停用' ? 'tag-gray' : 'tag-green') + '">' + displayStatus + '</span>' +
+          '<div class="ai-cell" title="' + cellTip + '（点击合规状态标签查看体检）"><span class="ai-badge ' + displayLevel + '" data-ai-exam="' + s.name + '">✦ ' + aiLevelText[displayLevel] + '</span></div></div></td>' +
+        '<td>' + s.admin + '</td>' +
+        '<td>' + (s.signer === '—' ? '<span class="dash">—</span>' : s.signer) + '</td>' +
+        '<td><span class="org-cell" title="' + s.org + '">' + (s.org === '—' ? '<span class="dash">—</span>' : s.org) + '</span></td>' +
+        '<td>' + (s.name === '黄埔公司-公章' && scanDone ? '<span class="op-link" data-face-change="1" style="margin-right:9px;color:#e0981a;">变更章面</span>' : '') + '<span class="op-link">变更印章</span><span class="op-more">更多 ▾</span></td>' +
+        '</tr>';
+    }).join('');
+    document.getElementById('emptyTip').style.display = pageData.length ? 'none' : 'block';
+    document.getElementById('pageTotal').textContent = '共 ' + total + ' 条';
+    renderPages(pages);
+  }
+
+  // 查询（按名称过滤）
+  function doQuery() {
+    const kw = document.getElementById('sealSearch').value.trim().toLowerCase();
+    filteredData = kw ? seals.filter(s => s.name.toLowerCase().includes(kw)) : seals.slice();
+    currentPage = 1;
+    renderTable();
+  }
+  document.getElementById('btnQuery').addEventListener('click', doQuery);
+  document.getElementById('btnReset').addEventListener('click', () => {
+    document.getElementById('sealSearch').value = '';
+    filteredData = seals.slice();
+    currentPage = 1;
+    renderTable();
+  });
+  document.getElementById('sealSearch').addEventListener('keydown', e => { if (e.key === 'Enter') doQuery(); });
+
+  // Tab 切换
+  document.querySelectorAll('.seal-tab').forEach(tab => tab.addEventListener('click', () => {
+    document.querySelectorAll('.seal-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+  }));
+  // 状态切换
+  document.querySelectorAll('.status-chip').forEach(chip => chip.addEventListener('click', () => {
+    document.querySelectorAll('.status-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+  }));
+  // 法人单位切换
+  document.querySelectorAll('.org-item').forEach(item => item.addEventListener('click', () => {
+    document.querySelectorAll('.org-item').forEach(i => i.classList.remove('active'));
+    item.classList.add('active');
+  }));
+
+  // 分页
+  const nums = document.getElementById('pageNums');
+  const prevBtn = document.getElementById('prevPage');
+  const nextBtn = document.getElementById('nextPage');
+  function goPage(p, pages) {
+    if (p < 1 || p > pages) return;
+    currentPage = p;
+    renderTable();
+  }
+  function renderPages(pages) {
+    nums.innerHTML = '';
+    const list = [];
+    if (pages <= 7) {
+      for (let p = 1; p <= pages; p++) list.push(p);
+    } else {
+      const set = new Set([1, 2, pages - 1, pages]);
+      for (let p = currentPage - 1; p <= currentPage + 1; p++) if (p >= 1 && p <= pages) set.add(p);
+      const sorted = Array.from(set).sort((a, b) => a - b);
+      let last = 0;
+      sorted.forEach(p => {
+        if (last && p - last > 1) list.push('…');
+        list.push(p);
+        last = p;
+      });
+    }
+    list.forEach(p => {
+      if (p === '…') {
+        const ell = document.createElement('span'); ell.className = 'page-ellipsis'; ell.textContent = '…';
+        nums.appendChild(ell);
+        return;
+      }
+      const b = document.createElement('button');
+      b.className = 'page-btn' + (p === currentPage ? ' active' : '');
+      b.textContent = p;
+      b.addEventListener('click', () => goPage(p, pages));
+      nums.appendChild(b);
+    });
+    prevBtn.disabled = currentPage <= 1;
+    nextBtn.disabled = currentPage >= pages;
+  }
+  prevBtn.addEventListener('click', () => goPage(currentPage - 1, Math.max(1, Math.ceil(getVisibleData().length / pageSize))));
+  nextBtn.addEventListener('click', () => goPage(currentPage + 1, Math.max(1, Math.ceil(getVisibleData().length / pageSize))));
+  document.querySelector('.page-size').addEventListener('change', e => {
+    pageSize = parseInt(e.target.value, 10);
+    currentPage = 1;
+    renderTable();
+  });
+
+  document.getElementById('btnCreateSeal').addEventListener('click', () => {
+    location.href = 'index-seal-create-v2-chat.html';
+  });
+
+  // ===== AI 能力：巡检筛选、单章体检 =====
+  const drawerMask = document.getElementById('aiDrawerMask');
+  let aiToastEl, aiToastTimer;
+  function showAiToast(msg) {
+    if (!aiToastEl) {
+      aiToastEl = document.createElement('div');
+      aiToastEl.style.cssText = 'position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(20px);background:#1b2941;color:#fff;padding:10px 18px;border-radius:6px;font-size:13px;opacity:0;pointer-events:none;transition:all .3s ease;z-index:90;';
+      document.body.appendChild(aiToastEl);
+    }
+    aiToastEl.textContent = msg;
+    aiToastEl.style.opacity = '1';
+    aiToastEl.style.transform = 'translateX(-50%) translateY(0)';
+    clearTimeout(aiToastTimer);
+    aiToastTimer = setTimeout(() => { aiToastEl.style.opacity = '0'; aiToastEl.style.transform = 'translateX(-50%) translateY(20px)'; }, 2200);
+  }
+  function setAiFilter(level, silent) {
+    aiRiskFilter = level;
+    currentPage = 1;
+    document.querySelectorAll('.ai-stat[data-ai-filter]').forEach(b => b.classList.toggle('active', b.dataset.aiFilter === level));
+    renderTable();
+    if (!silent) showAiToast('已按 AI 体检结果筛选：' + (level === 'all' ? '全部印章' : aiLevelText[level]));
+  }
+  function gotoDetail(s) {
+    setDetailCtx(s);
+    location.href = detailHref(s);
+  }
+  let currentExam = seals[0];
+  function openExam(name) {
+    const s = seals.find(x => x.name === name) || seals[0];
+    currentExam = s;
+    const ai = s.ai;
+    document.getElementById('examTitle').textContent = '✦ AI 合规体检 · ' + s.name;
+    const itemHtml = list => list.map(x =>
+      '<div class="exam-item ' + x.severity + '"><div class="exam-item-h"><span class="exam-tag ' + x.severity + '">' + (x.severity === 'high' ? '高风险阻断' : x.severity === 'warn' ? '需关注提示' : '合规通过') + '</span><span>' + x.title + '</span></div>' +
+      '<div class="exam-basis"><b>制度依据：</b>' + x.basis + '</div>' +
+      '<div class="exam-advice"><b>处置建议：</b>' + x.advice + '</div></div>'
+    ).join('');
+    const abnormal = ai.issues.filter(x => x.severity !== 'ok');
+    const passed = ai.issues.filter(x => x.severity === 'ok');
+    document.getElementById('examBody').innerHTML =
+      '<div class="exam-hero"><div class="exam-score ' + ai.level + '">' + ai.score + '<small>健康分</small></div>' +
+        '<div><div class="exam-name">' + s.name + ' <span class="ai-badge ' + ai.level + '">✦ ' + aiLevelText[ai.level] + '</span></div>' +
+        '<div class="exam-meta">规格：' + s.spec + '　状态：' + s.status + '<br>所属组织：' + s.org + '<br>管理员：' + s.admin + '　签章人：' + (s.signer === '—' ? '未配置' : s.signer) + '</div></div></div>' +
+      '<div class="exam-summary"><b>AI 体检结论：</b>' + ai.conclusion + '</div>' +
+      '<div class="exam-sec-h">检查项与制度依据（' + abnormal.length + ' 项待处理）</div>' +
+      (abnormal.length ? itemHtml(abnormal) : itemHtml(passed));
+    drawerMask.classList.add('show');
+  }
+  document.addEventListener('click', e => {
+    const goto = e.target.closest('[data-ai-goto]');
+    if (goto) { const s = seals.find(x => x.name === goto.dataset.aiGoto) || seals[0]; gotoDetail(s); return; }
+    const exam = e.target.closest('[data-ai-exam]');
+    if (exam) { openExam(exam.dataset.aiExam); return; }
+    const filt = e.target.closest('[data-ai-filter]');
+    if (filt) { setAiFilter(filt.dataset.aiFilter); return; }
+    if (e.target.closest('[data-face-change]')) { location.href = 'index-seal-face-change.html'; return; }
+  });
+  document.getElementById('gotoFaceChange').addEventListener('click', () => { location.href = 'index-seal-face-change.html'; });
+  function closeExam() { drawerMask.classList.remove('show'); }
+  document.getElementById('examClose').addEventListener('click', closeExam);
+  document.getElementById('examCloseBtn').addEventListener('click', closeExam);
+  document.getElementById('examGotoBtn').addEventListener('click', () => gotoDetail(currentExam));
+  drawerMask.addEventListener('click', e => { if (e.target === drawerMask) closeExam(); });
+  document.getElementById('examFixBtn').addEventListener('click', () => {
+    closeExam();
+    showAiToast('已生成整改方案草稿，可在「变更权限」中确认执行');
+  });
+
+  // ===== 重新巡检：进度条 + 结果反馈（1~2 枚印章风险等级变化） =====
+  let rescanRunning = false;
+  let scanDone = false; // 首次审查完成前，合规状态列统一先显示「合规」
+  const btnRescan = document.getElementById('btnRescan');
+  const aiProgressFill = document.getElementById('aiProgressFill');
+  function applyRescanChanges() {
+    const changed = [];
+    const fixTargets = [
+      { name: '纳恩瑞达实验设备有限公司', reason: '已补齐签章人「周宇宙」并完成身份核验', apply: s => { s.signer = '周宇宙'; } },
+      { name: '浦发瑞丰银行股份有限公司', reason: '已按一章一账补全材质、存放与刻制日期', apply: s => { s.ledgerFixed = true; } }
+    ];
+    fixTargets.forEach(t => {
+      const idx = seals.findIndex(x => x.name === t.name);
+      if (idx < 0) return;
+      const s = seals[idx];
+      if (s.ai.level === 'ok') return;
+      const from = aiLevelText[s.ai.level];
+      t.apply(s);
+      s.ai = buildAiProfile(s, idx);
+      if (s.ai.level !== 'ok') return;
+      changed.push({ name: s.name, from: from, to: aiLevelText[s.ai.level], reason: t.reason });
+    });
+    return changed;
+  }
+  function runRescan(auto) {
+    if (rescanRunning) return;
+    rescanRunning = true;
+    document.body.classList.add('scanning');
+    btnRescan.disabled = true;
+    btnRescan.textContent = '巡检中…';
+    document.getElementById('aiScanDesc').textContent = auto
+      ? '首次审查中 · 暂按已启用、合规展示，审查完成后更新对应状态…'
+      : '正在进行本轮全量合规核验…';
+    aiProgressFill.style.width = '0%';
+
+    const t0 = Date.now();
+    const duration = 3400;
+    const timer = setInterval(() => {
+      const pct = Math.min(100, Math.round((Date.now() - t0) / duration * 100));
+      aiProgressFill.style.width = pct + '%';
+      if (pct < 100) return;
+      clearInterval(timer);
+      const changed = applyRescanChanges();
+      scanDone = true;
+      document.body.classList.remove('scanning');
+      updateAiCounts();
+      renderTable();
+      document.querySelectorAll('.ai-badge[data-ai-exam]').forEach(el => {
+        if (changed.some(c => c.name === el.dataset.aiExam)) el.classList.add('changed');
+      });
+      const high = seals.filter(s => s.ai.level === 'high').length;
+      const warn = seals.filter(s => s.ai.level === 'warn').length;
+      const ok = seals.filter(s => s.ai.level === 'ok').length;
+      document.getElementById('aiScanDesc').textContent = '巡检完成 · 发现 1 枚印章单位名称变更，需变更章面';
+      rescanRunning = false;
+      btnRescan.disabled = false;
+      btnRescan.textContent = '↻ 重新巡检';
+      showAiToast((auto ? 'AI 巡检完成' : '重新巡检完成') + '，共核验 ' + seals.length + ' 枚印章：合规 ' + ok + ' / 需关注 ' + warn + ' / 高风险 ' + high);
+    }, 90);
+  }
+  btnRescan.addEventListener('click', () => runRescan(false));
+  /* 菜单重新触发首次审查前，将发票章恢复为初始态（已启用、合规），保证巡检演示可重复 */
+  function resetInvoiceSeal() {
+    const s = seals.find(x => x.name === '黄埔公司-发票专用章');
+    if (!s) return;
+    s.status = '已停用'; s.admin = '李四'; s.signer = '李四';
+    s.ai = buildAiProfile(s, 0);
+  }
+  document.getElementById('menuSealList').addEventListener('click', e => {
+    e.preventDefault();
+    if (rescanRunning) return;
+    resetInvoiceSeal();
+    scanDone = false;
+    document.body.classList.add('scanning');
+    renderTable();
+    runRescan(true);
+  });
+
+  // 仅从菜单/目录入口切换进印章列表时触发巡检；从印章详情返回等入口直接展示已有巡检结果
+  let triggerRescan = false;
+  try { triggerRescan = sessionStorage.getItem('sealListRescan') === '1'; sessionStorage.removeItem('sealListRescan'); } catch (e) {}
+  if (!triggerRescan) {
+    scanDone = true;
+    document.body.classList.remove('scanning');
+  }
+  updateAiCounts();
+  renderTable();
+  if (triggerRescan) runRescan(true);
+</script>
+<script src="role-nav.js?v=3"></script>
+</body>
+</html>

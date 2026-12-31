@@ -400,7 +400,12 @@ const demoFeedback=()=>db.f.filter(f=>/^F[1-5]$/.test(f.id)||f.id==='F-PUR-DELIV
 const people=[['旗开得胜股份有限公司','周宇宙','集团总部 · 综合管理部'],['华东区域公司','林悦','华东区域公司 · 行政部'],['华南区域公司','陈晨','华南区域公司 · 法务部']],roles=[['policyAdmin','制度管理员'],['sealAdmin','印章管理员']],sections=['首页','文件签署','模板管理','印章管控','制度管理','组织成员','证书管理','费用管理','系统审计','系统设置'],sideIcons=['House','FileSignature','PanelsTopLeft','Stamp','BookOpenText','Users','BadgeCheck','Wallet','ClipboardList','Settings'],sealTitles=['印控中心','印章列表','印章审批','印章风险']
 let policyTab=0,policyFocus='',policyShown='',activeSeals=false,org=0,role='policyAdmin',moduleId=4,sealOpen=false,compact=innerWidth<=900
 try{let x=JSON.parse(sessionStorage.getItem(key+'shell'));if(x){if(people[x.org])org=x.org;if(roles.some(a=>a[0]===x.role))role=x.role;if(innerWidth>900)compact=!!x.compact;if(x.moduleId>=10&&x.moduleId<=13&&role!=='policyAdmin')moduleId=x.moduleId}}catch{}
-if(role==='sealAdmin'&&moduleId===4)moduleId=10
+if(role==='sealAdmin'){
+ role='policyAdmin'
+ moduleId=4
+ remember()
+ openSealAdmin()
+}
 sealOpen=moduleId>=10
 function remember(){try{sessionStorage.setItem(key+'shell',JSON.stringify({org,role,moduleId,compact}))}catch{}}
 const who=()=>people[org][1],company=()=>people[org][0],roleName=()=>roles.find(a=>a[0]===role)[1],localCalls=()=>org?orderedCalls.filter(l=>l.org===company()):orderedCalls
@@ -427,7 +432,15 @@ $('#subTitle').textContent=policy?(org?'集团共享制度库 · 运行数据按
 $('#pageActions').innerHTML=policy?btn('ask','AI 查询 <kbd>Ctrl K</kbd>','ask','Sparkles')+(tab!==1?btn('new:1','新建制度','primary','Plus'):''):seal?btn('tasks','待办事项','','SquareCheck'):''
 $('#intro').hidden=policy;document.title=$('#pageTitle').textContent+' · 契约锁'
 }
+function openSealAdmin(){
+try{
+  sessionStorage.setItem('sealAdminReturnHash',location.hash)
+  sessionStorage.setItem('demoRole','sealAdmin')
+}catch{}
+location.href='seal-admin/index-seal-center.html'
+}
 function switchContext(which,v){
+if(which==='role'&&v==='sealAdmin')return openSealAdmin()
 close();activeSeals=false
 if(which==='role'){role=v;if(role==='sealAdmin'&&innerWidth>900)compact=false;if(role==='sealAdmin')moduleId=10;else if(role==='policyAdmin')moduleId=4;sealOpen=moduleId>=10}
 else{org=+v;scope='';chat=[];lastIds=[]}

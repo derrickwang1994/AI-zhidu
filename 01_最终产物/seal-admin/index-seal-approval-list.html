@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>审批流程 · 印控管理 · 风险菜单v41</title>
+  <style>
+    :root {
+      --navy: #102c5c; --blue: #2b7cf0; --ink: #1b2941; --muted: #78869a;
+      --line: #e7edf5; --bg: #f4f7fb; --card: #ffffff;
+      --success: #17a26b; --success-soft: #e9f8f1;
+      --warning: #e0981a; --warning-soft: #fdf5e6;
+      --danger: #e05050; --danger-soft: #fdf0f0;
+      --shadow: 0 3px 14px rgba(28, 58, 102, 0.055); --radius: 9px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; color: var(--ink); background: var(--bg); font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif; font-size: 14px; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { height: 100vh; display: flex; overflow: hidden; }
+
+    /* 左侧导航（复用印章列表页菜单） */
+    .sidebar { width: 208px; flex: 0 0 208px; height: 100vh; background: linear-gradient(165deg,#12336b 0%,#0f2a58 55%,#0d244b 100%); color: #dce8fa; display: flex; flex-direction: column; overflow-y: auto; }
+    .brand { height: 58px; display: flex; align-items: center; padding: 0 22px; gap: 10px; color: white; border-bottom: 1px solid rgba(255,255,255,.08); flex: 0 0 auto; }
+    .brand-mark { width: 21px; height: 21px; border: 3px solid white; border-radius: 3px; position: relative; }
+    .brand-mark::after { content: ""; position: absolute; width: 8px; height: 3px; right: -5px; bottom: -4px; background: white; transform: rotate(-42deg); border-radius: 2px; }
+    .brand-name { font-size: 17px; font-weight: 700; letter-spacing: .5px; }
+    .brand-sub { font-size: 8px; margin-left: -7px; margin-top: 20px; opacity: .8; }
+    .nav { padding: 14px 8px; }
+    a.nav-main { text-decoration:none; }
+    .nav-main { height: 42px; padding: 0 14px; display: flex; align-items: center; gap: 11px; color: #d9e5f7; border-radius: 4px; margin-bottom: 2px; }
+    .nav-main:hover, .nav-main.active { background: rgba(71,125,218,.36); color: white; }
+    .nav-main.active { font-weight: 600; }
+    .nav-icon { width: 18px; text-align: center; font-size: 16px; opacity: .95; }
+    .nav-chevron { margin-left: auto; font-size: 12px; color: #9db7dd; }
+    .nav-sub { display: none; margin: 0 0 5px 36px; }
+    .nav-group.expanded .nav-sub { display: block; }
+    .nav-sub a { height: 40px; display: flex; align-items: center; padding: 0 14px; color: #9db7dd; text-decoration: none; border-radius: 4px; }
+    .nav-sub a:hover { color: white; background: rgba(71,125,218,.2); }
+    .nav-sub a.selected { color: white; background: #416fc0; font-weight: 600; }
+    .nav-badge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 10px; font-size: 11px; text-align: center; line-height: 18px; background: #ef7d42; color: white; }
+    .sidebar-foot { margin-top: auto; padding: 14px 18px 18px; color: #89a6d4; font-size: 12px; border-top: 1px solid rgba(255,255,255,.08); }
+
+    .main { min-width: 0; min-height: 0; flex: 1; display: flex; flex-direction: column; }
+    .topbar { height: 58px; background: #fff; display: flex; align-items: center; padding: 0 22px; border-bottom: 1px solid var(--line); box-shadow: 0 1px 5px rgba(0,0,0,.03); flex: 0 0 auto; }
+    .collapse { color: #6d7b8f; font-size: 20px; margin-right: 20px; border: 0; background: none; }
+    .org-select { height: 32px; border: 1px solid #e3e9f1; border-radius: 4px; padding: 0 10px; color: #30415e; background: #f8fafc; font-size: 12px; }
+    .env { margin-left: 12px; padding: 4px 9px; border-radius: 12px; background: #f56c3a; color: #fff; font-size: 11px; }
+    .top-actions { margin-left: auto; display: flex; align-items: center; gap: 18px; color: #748196; font-size: 17px; }
+    .avatar { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: #55a7f4; font-size: 12px; }
+
+    .page { padding: 0; flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); margin: 14px 18px 18px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+
+    /* 顶部流程 Tab */
+    .flow-tabs { display: flex; align-items: center; gap: 28px; height: 48px; padding: 0 18px; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+    .flow-tab { height: 48px; display: flex; align-items: center; font-size: 13px; color: #6d7b8f; position: relative; background: none; border: 0; padding: 0; }
+    .flow-tab.active { color: var(--blue); font-weight: 600; }
+    .flow-tab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--blue); border-radius: 2px; }
+
+    /* 筛选栏 */
+    .filter-bar { display: flex; align-items: center; gap: 9px; padding: 13px 18px 9px; flex-wrap: wrap; flex: 0 0 auto; }
+    .filter-bar label { font-size: 12px; color: #8b97a8; display: inline-flex; align-items: center; gap: 5px; }
+    .fselect { height: 30px; border: 1px solid #e3e9f1; border-radius: 4px; color: #53647d; background: #fff; padding: 0 8px; font-size: 12px; outline: none; }
+    .fselect:focus, .keyword:focus { border-color: #8eb9ee; }
+    .keyword { width: 190px; height: 30px; border: 1px solid #e3e9f1; border-radius: 4px; padding: 0 10px; font-size: 12px; color: #445674; outline: none; }
+    .btn { border: 1px solid #dfe6f0; border-radius: 4px; height: 30px; padding: 0 14px; background: #fff; color: #53637a; font-size: 12px; }
+    .btn:hover { border-color: #9ebeea; color: var(--blue); }
+    .btn-primary { border-color: var(--blue); background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: #1f6fd8; color: #fff; }
+
+    /* 表格 */
+    .table-wrap { flex: 1; min-height: 0; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th { font-size: 12px; color: #8b97a8; font-weight: 400; text-align: left; background: #f8fafc; height: 40px; padding: 0 14px; border-bottom: 1px solid var(--line); }
+    td { height: 54px; padding: 0 14px; color: #445674; border-bottom: 1px solid #f0f2f6; font-size: 12.5px; word-break: break-all; }
+    tr:hover td { background: #fafcff; }
+    .title-cell { color: #253b5e; font-weight: 500; }
+    .tag-status { display: inline-block; padding: 3px 10px; border-radius: 11px; font-size: 11.5px; }
+    .tag-status.pending { background: var(--warning-soft); color: var(--warning); }
+    .tag-status.done { background: var(--success-soft); color: var(--success); }
+    .tag-status.timeout { background: var(--danger-soft); color: var(--danger); }
+    .op-link { color: var(--blue); cursor: pointer; text-decoration: none; }
+    .op-link:hover { text-decoration: underline; }
+
+    /* 分页 */
+    .pager { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); font-size: 12px; color: #8a97a8; flex: 0 0 auto; }
+    .pg-btn { min-width: 28px; height: 28px; border: 1px solid #e0e7f0; border-radius: 4px; background: #fff; color: #53647d; }
+    .pg-btn.active { border-color: var(--blue); color: var(--blue); }
+    .pg-select { height: 28px; border: 1px solid #e0e7f0; border-radius: 4px; color: #53647d; background: #fff; font-size: 12px; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark"></span><span class="brand-name">契约锁</span><span class="brand-sub">qiyuesuo.com</span></div>
+    <nav class="nav">
+      <div class="nav-main"><span class="nav-icon">⌂</span><span>首页</span></div>
+      <div class="nav-main"><span class="nav-icon">▣</span><span>文件签署</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-main"><span class="nav-icon">▤</span><span>模板管理</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-group expanded">
+        <div class="nav-main active"><span class="nav-icon">♟</span><span>印章管控</span><span class="nav-chevron">⌃</span></div>
+        <div class="nav-sub">
+          <a href="index-seal-center.html">印控中心</a>
+          <a href="index-seal-list.html" onclick="try{sessionStorage.setItem('sealListRescan','1')}catch(e){}">印章列表</a>
+          <a href="index-seal-approval-list.html" class="selected">印章审批<span class="nav-badge">1</span></a>
+          <a href="index-seal-risk-list.html">印章风险<span class="nav-badge">1</span></a>
+        </div>
+      </div>
+      <a href="index-optimized.html" class="nav-main"><span class="nav-icon">▤</span><span>制度管理</span></a>
+      <div class="nav-main"><span class="nav-icon">⌘</span><span>组织成员</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-main"><span class="nav-icon">▣</span><span>证书管理</span></div>
+      <div class="nav-main"><span class="nav-icon">▱</span><span>存证出证</span></div>
+      <div class="nav-main"><span class="nav-icon">▥</span><span>费用管理</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-main"><span class="nav-icon">▤</span><span>统计报表</span></div>
+      <div class="nav-main"><span class="nav-icon">⌕</span><span>系统审计</span></div>
+      <div class="nav-main"><span class="nav-icon">⚙</span><span>系统设置</span><span class="nav-chevron">⌄</span></div>
+    </nav>
+    <div class="sidebar-foot">© 契约锁电子签约平台</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="collapse" title="收起菜单">☰</button>
+      <select class="org-select"><option>众泰科技（众泰科技，下载客户…）</option></select>
+      <span class="env">私有云版本</span>
+      <div class="top-actions"><span>⇩</span><span>✉</span><span>⚙</span><span class="avatar">管</span></div>
+    </header>
+
+    <main class="page">
+      <section class="panel">
+        <div class="flow-tabs">
+          <button class="flow-tab active" data-flow-tab="all">全部流程</button>
+          <button class="flow-tab" data-flow-tab="mine">我发起的</button>
+          <button class="flow-tab" data-flow-tab="todo">待我审批</button>
+          <button class="flow-tab" data-flow-tab="done">我已审批</button>
+        </div>
+
+        <div class="filter-bar">
+          <label>所属法人单位
+            <select class="fselect" id="fOrg"><option>全部</option><option>维森集团上海黄埔公司</option></select>
+          </label>
+          <label>申请类型
+            <select class="fselect" id="fType"><option>全部</option><option>权限变更</option></select>
+          </label>
+          <label>印章名称
+            <select class="fselect" id="fSeal"><option>全部</option><option>黄埔公司-公章</option></select>
+          </label>
+          <label>申请人
+            <select class="fselect" id="fUser"><option>全部</option><option>张豪</option></select>
+          </label>
+          <label>状态
+            <select class="fselect" id="fStatus"><option>全部</option><option>审批中</option><option>已通过</option><option>已超时</option></select>
+          </label>
+          <label>申请时间
+            <select class="fselect" id="fTime"><option>近 3 月（默认）</option><option>近 1 月</option><option>近 1 年</option></select>
+          </label>
+          <input class="keyword" id="keyword" placeholder="请输入关键词" />
+          <button class="btn btn-primary" id="btnQuery">查询</button>
+          <button class="btn" id="btnReset">重置</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <colgroup>
+              <col style="width:26%"><col style="width:12%"><col style="width:16%"><col style="width:10%"><col style="width:10%"><col style="width:16%"><col style="width:10%">
+            </colgroup>
+            <thead><tr>
+              <th>流程标题</th><th>申请类型</th><th>印章</th><th>申请人</th><th>状态</th><th>申请时间</th><th>操作</th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+
+        <div class="pager">
+          <span id="totalText">共 1 条</span>
+          <button class="pg-btn active">1</button>
+          <button class="pg-btn" disabled>›</button>
+          <select class="pg-select"><option>20条/页</option></select>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+  // 审批流程列表：仅展示本次会话中已发起的权限变更申请；未发起时为空
+  const BASE_ITEM = {
+    title: '黄埔公司-发票专用章-权限变更申请',
+    applyType: '权限变更',
+    sealName: '黄埔公司-发票专用章',
+    sealType: '发票专用章',
+    applicant: '周宇宙',
+    org: '维森集团上海黄埔公司',
+    status: '审批中',
+    applyTime: '',
+    sheetNo: 'QYS-SQ-2026-0019',
+    level: '重要事项',
+    dept: '财务部',
+    oldAdmin: '李四', oldSigner: '李四',
+    admin: '李四', signer: '袁青青',
+    changeTarget: '签章人', changeType: '变更签章人',
+    spec: '椭圆形（40×30mm）'
+  };
+  function readItem() {
+    let pending = null, done = null;
+    try {
+      pending = JSON.parse(sessionStorage.getItem('sealApprovalPending') || 'null');
+      done = JSON.parse(sessionStorage.getItem('sealApprovalDone') || 'null');
+    } catch (e) {}
+    const src = pending || done;
+    if (!src || !src.sheetNo) return null;
+    return Object.assign({}, BASE_ITEM, src, { status: src.status || (pending ? '审批中' : '已通过') });
+  }
+  function statusCls(s) { return s === '审批中' ? 'pending' : s === '已超时' ? 'timeout' : 'done'; }
+
+  function render() {
+    const item = readItem();
+    const kw = document.getElementById('keyword').value.trim();
+    const fType = document.getElementById('fType').value;
+    const fSeal = document.getElementById('fSeal').value;
+    const fUser = document.getElementById('fUser').value;
+    const fStatus = document.getElementById('fStatus').value;
+    const match = item && (!kw || item.title.includes(kw)) &&
+      (fType === '全部' || item.applyType === fType) &&
+      (fSeal === '全部' || item.sealName === fSeal) &&
+      (fUser === '全部' || item.applicant === fUser) &&
+      (fStatus === '全部' || item.status === fStatus);
+    document.getElementById('rows').innerHTML = item
+      ? (match
+        ? '<tr>' +
+          '<td class="title-cell">' + item.title + '</td>' +
+          '<td>' + item.applyType + '</td>' +
+          '<td>' + item.sealName + '</td>' +
+          '<td>' + item.applicant + '</td>' +
+          '<td><span class="tag-status ' + statusCls(item.status) + '">' + item.status + '</span></td>' +
+          '<td>' + (item.applyTime || '—') + '</td>' +
+          '<td><a class="op-link" id="viewApproval">查看</a></td>' +
+          '</tr>'
+        : '<tr><td colspan="7" style="text-align:center;color:#a2aebf;height:120px;">暂无符合条件的审批流程</td></tr>')
+      : '<tr><td colspan="7" style="text-align:center;color:#a2aebf;height:120px;">暂无审批流程，请先在「印章风险」中处理异常印章并发起权限变更申请</td></tr>';
+    document.getElementById('totalText').textContent = '共 ' + (match ? 1 : 0) + ' 条';
+    const v = document.getElementById('viewApproval');
+    if (v) v.addEventListener('click', openDetail);
+  }
+
+  function openDetail() {
+    const item = readItem();
+    if (!item) return;
+    // 写入审批详情所需的上下文，保证字段一致
+    sessionStorage.setItem('sealApprovalCtx', JSON.stringify({
+      type: item.sealType,
+      name: item.sealName,
+      org: item.org,
+      applicant: item.applicant,
+      dept: item.dept,
+      sheetNo: item.sheetNo,
+      level: item.level,
+      applyTime: item.applyTime,
+      status: item.status,
+      applyType: item.applyType,
+      oldAdmin: item.oldAdmin,
+      oldSigner: item.oldSigner,
+      admin: item.admin,
+      signer: item.signer,
+      changeTarget: item.changeTarget,
+      changeType: item.changeType,
+      spec: item.spec,
+      from: 'approval-list'
+    }));
+    try { sessionStorage.setItem('permissionCalc', '1'); } catch (e) {}
+    location.href = 'index-seal-approval-permission.html';
+  }
+
+  document.getElementById('btnQuery').addEventListener('click', render);
+  document.getElementById('btnReset').addEventListener('click', () => {
+    ['fOrg','fType','fSeal','fUser','fStatus','fTime'].forEach(id => document.getElementById(id).selectedIndex = 0);
+    document.getElementById('keyword').value = '';
+    render();
+  });
+  document.getElementById('keyword').addEventListener('keydown', e => { if (e.key === 'Enter') render(); });
+  document.querySelectorAll('[data-flow-tab]').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('[data-flow-tab]').forEach(x => x.classList.toggle('active', x === t));
+  }));
+  render();
+</script>
+<script src="role-nav.js?v=3"></script>
+</body>
+</html>

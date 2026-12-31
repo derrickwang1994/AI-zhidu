@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>印章风险 · 印控管理 · 风险闭环v41</title>
+  <style>
+    :root {
+      --navy:#102c5c; --blue:#2b7cf0; --ink:#1b2941; --muted:#78869a;
+      --line:#e7edf5; --bg:#f4f7fb; --card:#fff;
+      --success:#17a26b; --success-soft:#e9f8f1;
+      --warning:#e0981a; --warning-soft:#fdf5e6;
+      --danger:#e05050; --danger-soft:#fdf0f0;
+      --shadow:0 3px 14px rgba(28,58,102,.055); --radius:8px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; color: var(--ink); background: var(--bg); font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif; font-size:13px; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { height: 100vh; display: flex; overflow: hidden; }
+
+    .sidebar { width: 208px; flex: 0 0 208px; height: 100vh; background: linear-gradient(165deg,#12336b 0%,#0f2a58 55%,#0d244b 100%); color: #dce8fa; display: flex; flex-direction: column; overflow-y: auto; }
+    .brand { height: 58px; display: flex; align-items: center; padding: 0 20px; gap: 10px; color: #fff; border-bottom: 1px solid rgba(255,255,255,.08); flex: 0 0 auto; }
+    .brand-mark { width: 20px; height: 20px; border: 3px solid #fff; border-radius: 3px; position: relative; }
+    .brand-mark::after { content:""; position:absolute; width:7px; height:3px; right:-5px; bottom:-4px; background:#fff; transform:rotate(-42deg); border-radius:2px; }
+    .brand-name { font-size: 17px; font-weight: 700; letter-spacing: .5px; }
+    .brand-sub { font-size: 8px; margin-left: -6px; margin-top: 19px; opacity: .8; }
+    .nav { padding: 10px 8px; }
+    a.nav-main { text-decoration:none; }
+    .nav-main { height: 38px; padding: 0 13px; display: flex; align-items: center; gap: 10px; color: #d9e5f7; border-radius: 4px; margin-bottom: 2px; font-size: 12.5px; }
+    .nav-main:hover, .nav-main.active { background: rgba(71,125,218,.36); color: #fff; }
+    .nav-main.active { font-weight: 600; }
+    .nav-icon { width: 17px; text-align: center; font-size: 15px; opacity: .95; }
+    .nav-chevron { margin-left: auto; font-size: 11px; color: #9db7dd; }
+    .nav-sub { display: none; margin: 0 0 4px 30px; }
+    .nav-group.expanded .nav-sub { display: block; }
+    .nav-sub a { height: 36px; display: flex; align-items: center; padding: 0 12px; color: #9db7dd; text-decoration: none; border-radius: 4px; font-size: 12.5px; }
+    .nav-sub a:hover { color: #fff; background: rgba(71,125,218,.2); }
+    .nav-sub a.selected { color: #fff; background: #416fc0; font-weight: 600; }
+    .nav-badge { margin-left: auto; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; font-size: 10px; text-align: center; line-height: 17px; background: #ef7d42; color: #fff; }
+    .sidebar-foot { margin-top: auto; padding: 12px 16px 16px; color: #89a6d4; font-size: 11px; border-top: 1px solid rgba(255,255,255,.08); }
+
+    .main { min-width: 0; min-height: 0; flex: 1; display: flex; flex-direction: column; }
+    .topbar { height: 44px; background: #fff; display: flex; align-items: center; padding: 0 16px; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+    .collapse { color: #6d7b8f; font-size: 17px; margin-right: 14px; border: 0; background: none; }
+    .org-select { height: 27px; border: 1px solid #e3e9f1; border-radius: 4px; padding: 0 8px; color: #30415e; background: #f8fafc; font-size: 11.5px; max-width: 260px; }
+    .env { margin-left: 10px; padding: 3px 8px; border-radius: 11px; background: #f56c3a; color: #fff; font-size: 10.5px; }
+    .top-actions { margin-left: auto; display: flex; align-items: center; gap: 15px; color: #748196; font-size: 15px; }
+    .top-actions .avatar { width: auto; min-width: 28px; height: 28px; padding: 0 6px; display: grid; place-items: center; border-radius: 14px; color: #fff; background: #55a7f4; font-size: 10.5px; white-space: nowrap; }
+
+    .page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .tabs { display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 16px; background: #fff; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+    .tab { height: 40px; padding: 0 16px; border: 0; background: none; color: #6d7b8f; font-size: 12.5px; position: relative; }
+    .tab.active { color: var(--blue); font-weight: 600; }
+    .tab.active::after { content:""; position:absolute; left:12px; right:12px; bottom:0; height:2px; background:var(--blue); border-radius:2px; }
+
+    .content { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 16px 14px; }
+    .stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 12px; }
+    .stat { display: flex; align-items: center; gap: 11px; padding: 13px 16px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .stat-ico { width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center; border-radius: 8px; font-size: 16px; }
+    .stat-ico.severe { background: #fff2e6; color: #e98a2b; }
+    .stat-ico.high { background: #fdecec; color: #e05050; }
+    .stat-ico.normal { background: #f0ebff; color: #7b6be8; }
+    .stat-ico.fixed { background: #eef2f7; color: #5b6d84; }
+    .stat-label { font-size: 11.5px; color: #8b97a8; }
+    .stat-num { font-size: 22px; font-weight: 700; color: #253b5e; line-height: 1.25; }
+    .stat-num small { font-size: 11px; font-weight: 400; color: #9aa7b8; margin-left: 5px; }
+
+    .panel { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+    .filter-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+    .filter-bar label { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: #8b97a8; white-space: nowrap; }
+    .fselect { height: 27px; border: 1px solid #e3e9f1; border-radius: 4px; padding: 0 6px; color: #53647d; background: #fff; font-size: 11.5px; outline: none; }
+    .keyword { width: 168px; height: 27px; border: 1px solid #e3e9f1; border-radius: 4px; padding: 0 8px; font-size: 11.5px; color: #445674; outline: none; }
+    .keyword:focus, .fselect:focus { border-color: #8eb9ee; }
+    .btn { height: 27px; border: 1px solid #dfe6f0; border-radius: 4px; padding: 0 11px; background: #fff; color: #53637a; font-size: 11.5px; }
+    .btn:hover { border-color: #9ebeea; color: var(--blue); }
+    .btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn-primary:hover { background: #1f6fd8; color: #fff; }
+    .filter-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+    .batch-link { color: #8b97a8; font-size: 11.5px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 1180px; }
+    th { height: 36px; padding: 0 8px; background: #f8fafc; border-bottom: 1px solid var(--line); font-size: 11.5px; font-weight: 500; color: #8b97a8; text-align: left; white-space: nowrap; }
+    td { height: 40px; padding: 0 8px; border-bottom: 1px solid #f0f2f6; font-size: 11.5px; color: #4a5d78; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    tbody tr:hover td { background: #fafcff; }
+    tbody tr.focus-row td { background: #f5f9ff; }
+    .seal-name { color: #2b7cf0; cursor: pointer; font-weight: 500; }
+    .seal-name:hover { text-decoration: underline; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10.5px; line-height: 16px; }
+    .pill.severe { background: #fff1e6; color: #e07b26; }
+    .pill.high { background: #fdecec; color: #e05050; }
+    .pill.normal { background: #f0ebff; color: #7b6be8; }
+    .pill.done { background: #e9f8f1; color: #17a26b; }
+    .pill.pending { background: #e8f2ff; color: #2b7cf0; }
+    .pill.ignored { background: #eef2f7; color: #7d8da3; }
+    .op-link { color: var(--blue); cursor: pointer; }
+    .op-link:hover { text-decoration: underline; }
+    .op-gray { color: #9aa7b8; cursor: default; }
+    .resolved-banner { display: none; margin: 0 0 10px; padding: 9px 14px; border-radius: 6px; background: #e9f8f1; border: 1px solid #bfe9d7; color: #157a51; font-size: 12px; }
+    .resolved-banner.show { display: block; }
+
+    .pager { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 9px 14px; font-size: 11.5px; color: #8a97a8; }
+    .pg-btn { min-width: 25px; height: 25px; border: 1px solid #e0e7f0; border-radius: 4px; background: #fff; color: #53647d; font-size: 11.5px; }
+    .pg-btn.active { border-color: var(--blue); color: var(--blue); }
+    .pg-select { height: 25px; border: 1px solid #e0e7f0; border-radius: 4px; background: #fff; color: #53647d; font-size: 11.5px; }
+
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 30; padding: 10px 16px; border-radius: 7px; background: #243b5e; color: #fff; font-size: 12.5px; box-shadow: 0 10px 26px rgba(16,44,92,.24); opacity: 0; transform: translateY(10px); transition: .2s; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark"></span><span class="brand-name">契约锁</span><span class="brand-sub">qiyuesuo.com</span></div>
+    <nav class="nav">
+      <div class="nav-main"><span class="nav-icon">⌂</span><span>首页</span></div>
+      <div class="nav-main"><span class="nav-icon">▣</span><span>文件签署</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-main"><span class="nav-icon">▤</span><span>模板管理</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-group expanded">
+        <div class="nav-main active"><span class="nav-icon">♟</span><span>印章管控</span><span class="nav-chevron">⌃</span></div>
+        <div class="nav-sub">
+          <a href="index-seal-center.html">印控中心</a>
+          <a href="index-seal-list.html" onclick="try{sessionStorage.setItem('sealListRescan','1')}catch(e){}">印章列表</a>
+          <a href="index-seal-approval-list.html">印章审批<span class="nav-badge" id="approvalBadge">1</span></a>
+          <a href="index-seal-risk-list.html" class="selected">印章风险<span class="nav-badge" id="riskBadge">1</span></a>
+        </div>
+      </div>
+      <a href="index-optimized.html" class="nav-main"><span class="nav-icon">▤</span><span>制度管理</span></a>
+      <div class="nav-main"><span class="nav-icon">⌘</span><span>组织成员</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-main"><span class="nav-icon">▣</span><span>证书管理</span></div>
+      <div class="nav-main"><span class="nav-icon">▱</span><span>存证出证</span></div>
+      <div class="nav-main"><span class="nav-icon">▥</span><span>费用管理</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-main"><span class="nav-icon">▤</span><span>统计报表</span></div>
+      <div class="nav-main"><span class="nav-icon">⌕</span><span>系统审计</span></div>
+      <div class="nav-main"><span class="nav-icon">⚙</span><span>系统设置</span><span class="nav-chevron">⌄</span></div>
+    </nav>
+    <div class="sidebar-foot">© 契约锁电子签约平台</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="collapse" title="收起菜单">☰</button>
+      <select class="org-select"><option>众泰科技（众泰科技，下载客户…）</option></select>
+      <span class="env">私有云版本</span>
+      <div class="top-actions"><span>⇩</span><span>✉</span><span>⚙</span><span class="avatar" title="周宇宙">周宇宙</span></div>
+    </header>
+
+    <main class="page">
+      <div class="tabs">
+        <button class="tab active" data-tab="all">全部</button>
+        <button class="tab" data-tab="pending">待处理</button>
+        <button class="tab" data-tab="ignored">已忽略</button>
+        <button class="tab" data-tab="done">已处理</button>
+      </div>
+
+      <div class="content">
+        <div class="stats">
+          <div class="stat"><div class="stat-ico severe">⚠</div><div><div class="stat-label">严重</div><div class="stat-num" id="cntSevere">0</div></div></div>
+          <div class="stat"><div class="stat-ico high">✦</div><div><div class="stat-label">高危</div><div class="stat-num" id="cntHigh">1</div></div></div>
+          <div class="stat"><div class="stat-ico normal">✧</div><div><div class="stat-label">一般</div><div class="stat-num" id="cntNormal">0</div></div></div>
+          <div class="stat"><div class="stat-ico fixed">✓</div><div><div class="stat-label">整改</div><div class="stat-num" id="cntFixed">333</div></div></div>
+        </div>
+
+        <div class="resolved-banner" id="resolvedBanner">✓ 权限变更审批已通过，「黄埔公司-发票专用章」的「印章角色人员互斥」高危风险已解除，印章角色已按制度完成岗位分离。</div>
+
+        <section class="panel">
+          <div class="filter-bar">
+            <label>移除时间 <select class="fselect"><option>近 3 个月（默认）</option><option>近 1 月</option><option>全部</option></select></label>
+            <label>规则名称 <select class="fselect" id="fRule"><option>全部</option></select></label>
+            <label>风险程度 <select class="fselect" id="fLevel"><option>全部</option><option>严重</option><option>高危</option><option>一般</option></select></label>
+            <span class="batch-link" title="更多筛选条件">更多 ▾</span>
+            <input class="keyword" id="keyword" placeholder="请输入印章名称或号码" />
+            <span class="batch-link">高级筛选 ▾</span>
+            <button class="btn btn-primary" id="btnQuery">查询</button>
+            <button class="btn" id="btnReset">重置</button>
+            <span class="filter-right"><span class="batch-link">⚙ 批量忽略</span></span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <colgroup>
+                <col style="width:12%"><col style="width:6%"><col style="width:7%"><col style="width:8%"><col style="width:11%"><col style="width:7%">
+                <col style="width:13%"><col style="width:10%"><col style="width:6%"><col style="width:7%"><col style="width:9%"><col style="width:4%">
+              </colgroup>
+              <thead><tr>
+                <th>印章名称</th><th>印章类型</th><th>印章形式</th><th>印章归属…</th><th>所属组织</th><th>所用文件主题</th>
+                <th>规则名称</th><th>风险事项</th><th>风险程度</th><th>处理进度</th><th>触发原因</th><th>操作</th>
+              </tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <span id="totalText">共 0 条</span>
+            <span id="pgButtons" style="display:inline-flex;align-items:center;gap:6px;"></span>
+            <select class="pg-select" id="pgSize"><option value="10">10条/页</option><option value="20">20条/页</option></select>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  /* 由「权限变更审批」审批同意后写入，返回本页即解除风险；结果保持到本次会话结束 */
+  let resolved = false;
+  try {
+    resolved = sessionStorage.getItem('sealRiskResolved') === '1' || sessionStorage.getItem('sealPermissionApproved') === '1';
+    if (resolved) sessionStorage.setItem('sealRiskResolved', '1');
+    sessionStorage.removeItem('sealPermissionApproved');
+  } catch (e) {}
+
+  const TARGET = {
+    name: '黄埔公司-发票专用章', type: '发票专用章', form: '电子印章',
+    owner: '黄埔…', org: '维森集团上海黄埔公司', fileTopic: '--',
+    rule: '权限互斥：管理员与签章人不得同人', issue: '印章角色人员互斥',
+    level: resolved ? '已解除' : '高危', progress: resolved ? '已处理' : '待处理',
+    reason: resolved ? '审批通过，签章人已分离为「袁青青」' : '管理员与签章人同为「李四」'
+  };
+
+  /* 历史风险记录：覆盖严重 / 高危 / 一般及待处理 / 已忽略 / 已处理多种状态 */
+  const HISTORY = [
+    { name:'黄埔公司-公章', type:'公章', form:'电子印章', owner:'黄埔…', org:'维森集团上海黄埔公司', fileTopic:'2026年第四季度银行授信合同补充协议', rule:'用印审批与文件一致', issue:'审批文件与实际用印不一致', level:'严重', progress:'待处理', reason:'审批附件为 V1，实际用印为 V2' },
+    { name:'维森集团-合同专用章', type:'合同专用章', form:'实物印章', owner:'集团总部', org:'维森集团有限公司', fileTopic:'--', rule:'印章外带审批', issue:'印章外带超期未归还', level:'严重', progress:'待处理', reason:'外带已超 7 个工作日未登记归还' },
+    { name:'众泰科技-财务专用章', type:'财务专用章', form:'电子印章', owner:'众泰科技…', org:'众泰科技', fileTopic:'银行付款申请单', rule:'印章用途范围核验', issue:'印章与文件用途不匹配', level:'高危', progress:'待处理', reason:'财务专用章用于融资担保函用印' },
+    { name:'黄埔公司-法定代表人章', type:'法定代表人章', form:'实物印章', owner:'黄埔…', org:'维森集团上海黄埔公司', fileTopic:'--', rule:'印章保管人变更登记', issue:'保管人变更未同步', level:'一般', progress:'待处理', reason:'保管人已调岗，台账仍显示「王强」' },
+    { name:'众泰科技-发票专用章', type:'发票专用章', form:'电子印章', owner:'众泰科技', org:'众泰科技', fileTopic:'--', rule:'电子印章证书有效期', issue:'证书即将到期', level:'一般', progress:'待处理', reason:'证书剩余有效期不足 15 天' },
+    { name:'维森集团-研发中心章', type:'部门章', form:'实物印章', owner:'研发中心', org:'维森集团有限公司', fileTopic:'--', rule:'印章命名规范', issue:'印章名称未含组织简称', level:'一般', progress:'已忽略', reason:'历史沿用名称，已列入季度整改计划' },
+    { name:'黄埔公司-合同专用章', type:'合同专用章', form:'电子印章', owner:'黄埔…', org:'维森集团上海黄埔公司', fileTopic:'采购框架协议', rule:'用印审批与文件一致', issue:'审批文件与实际用印不一致', level:'严重', progress:'已处理', reason:'已重新发起审批并按 V2 版本用印' },
+    { name:'博远科技-公章', type:'公章', form:'电子印章', owner:'博远科技…', org:'博远科技…', fileTopic:'--', rule:'权限互斥：管理员与签章人不得同人', issue:'印章角色人员互斥', level:'高危', progress:'已处理', reason:'签章人已变更为「孙浩」，岗位完成分离' },
+    { name:'维森集团-公章', type:'公章', form:'实物印章', owner:'集团总部', org:'维森集团有限公司', fileTopic:'--', rule:'印章外带审批', issue:'印章外带超期未归还', level:'高危', progress:'已处理', reason:'已登记归还并完成用印台账核对' },
+    { name:'众泰科技-合同专用章', type:'合同专用章', form:'电子印章', owner:'众泰科技', org:'众泰科技', fileTopic:'--', rule:'电子印章证书有效期', issue:'证书即将到期', level:'一般', progress:'已处理', reason:'已完成证书续期并更新备案' },
+    { name:'黄埔公司-财务专用章', type:'财务专用章', form:'电子印章', owner:'黄埔…', org:'维森集团上海黄埔公司', fileTopic:'--', rule:'印章保管人变更登记', issue:'保管人变更未同步', level:'一般', progress:'已处理', reason:'保管人已同步为「袁青青」' },
+    { name:'维森集团-人事专用章', type:'人事专用章', form:'实物印章', owner:'集团总部', org:'维森集团有限公司', fileTopic:'--', rule:'用印台账登记', issue:'用印记录缺少审批单号', level:'一般', progress:'已处理', reason:'已补录审批单号并完成归档' }
+  ];
+
+  const DATA = [TARGET, ...HISTORY];
+  const RULE_OPTIONS = Array.from(new Set(DATA.map(r => r.rule)));
+  const ruleSel = document.getElementById('fRule');
+  RULE_OPTIONS.forEach(rule => {
+    const opt = document.createElement('option');
+    opt.textContent = rule;
+    ruleSel.appendChild(opt);
+  });
+
+  let activeTab = 'all';
+  let pageNo = 1;
+  let pageSize = 10;
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  const levelClass = lvl => ({ '严重':'severe', '高危':'high', '一般':'normal', '已解除':'done' }[lvl] || 'normal');
+  const progressClass = p => ({ '待处理':'pending', '已忽略':'ignored', '已处理':'done' }[p] || 'pending');
+
+  function render() {
+    const kw = document.getElementById('keyword').value.trim().toLowerCase();
+    const fLevel = document.getElementById('fLevel').value;
+    const fRule = ruleSel.value;
+    const TAB_PROGRESS = { pending:'待处理', ignored:'已忽略', done:'已处理' };
+    const filtered = DATA.filter(r => {
+      if (activeTab !== 'all' && r.progress !== TAB_PROGRESS[activeTab]) return false;
+      if (fLevel !== '全部' && r.level !== fLevel) return false;
+      if (fRule !== '全部' && r.rule !== fRule) return false;
+      if (kw && !(r.name.toLowerCase().includes(kw) || r.org.toLowerCase().includes(kw) || r.reason.toLowerCase().includes(kw))) return false;
+      return true;
+    });
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    if (pageNo > totalPages) pageNo = totalPages;
+    const pageRows = filtered.slice((pageNo - 1) * pageSize, pageNo * pageSize);
+
+    document.getElementById('rows').innerHTML = pageRows.length ? pageRows.map(r => {
+      const isTarget = r === TARGET;
+      return '<tr' + (isTarget ? ' class="focus-row"' : '') + '>' +
+      '<td><span class="' + (isTarget ? 'seal-name' : '') + '"' + (isTarget ? ' data-open-detail="1" title="点击进入印章详情处理权限"' : '') + '>' + r.name + '</span></td>' +
+      '<td>' + r.type + '</td><td>' + r.form + '</td><td>' + r.owner + '</td><td>' + r.org + '</td><td>' + r.fileTopic + '</td>' +
+      '<td title="' + r.rule + '">' + r.rule + '</td><td>' + r.issue + '</td>' +
+      '<td><span class="pill ' + levelClass(r.level) + '">' + (r.level === '已解除' ? '✓ 已解除' : r.level) + '</span></td>' +
+      '<td><span class="pill ' + progressClass(r.progress) + '">' + r.progress + '</span></td>' +
+      '<td title="' + r.reason + '">' + r.reason + '</td>' +
+      '<td>' + (isTarget
+        ? (resolved ? '<span class="op-gray">已整改</span>' : '<a class="op-link" data-open-detail="1">处理</a>')
+        : (r.progress === '已处理' ? '<span class="op-gray">已闭环</span>' : '<a class="op-link" data-bg-op="1">处理</a>')) + '</td></tr>';
+    }).join('') : '<tr><td colspan="12" style="text-align:center;color:#a2aebf;height:100px;">暂无符合条件的风险记录</td></tr>';
+
+    /* 统计卡与列表总数来自同一数据集：严重 / 高危 / 一般统计未闭环记录，整改统计已处理记录 */
+    const open = DATA.filter(r => r.progress !== '已处理');
+    document.getElementById('cntSevere').textContent = open.filter(r => r.level === '严重').length;
+    document.getElementById('cntHigh').textContent = open.filter(r => r.level === '高危').length;
+    document.getElementById('cntNormal').textContent = open.filter(r => r.level === '一般').length;
+    document.getElementById('cntFixed').textContent = DATA.filter(r => r.progress === '已处理').length;
+    document.getElementById('totalText').textContent = '共 ' + filtered.length + ' 条';
+
+    let pagerHtml = '';
+    if (totalPages > 1) {
+      pagerHtml += '<button class="pg-btn" data-page="' + (pageNo - 1) + '"' + (pageNo === 1 ? ' disabled style="opacity:.45"' : '') + '>‹</button>';
+      for (let p = 1; p <= totalPages; p++) {
+        pagerHtml += '<button class="pg-btn' + (p === pageNo ? ' active' : '') + '" data-page="' + p + '">' + p + '</button>';
+      }
+      pagerHtml += '<button class="pg-btn" data-page="' + (pageNo + 1) + '"' + (pageNo === totalPages ? ' disabled style="opacity:.45"' : '') + '>›</button>';
+    } else {
+      pagerHtml = '<button class="pg-btn active">1</button>';
+    }
+    document.getElementById('pgButtons').innerHTML = pagerHtml;
+    document.getElementById('riskBadge').style.display = resolved ? 'none' : '';
+    document.getElementById('resolvedBanner').classList.toggle('show', resolved);
+  }
+
+  document.getElementById('rows').addEventListener('click', e => {
+    const el = e.target.closest('[data-open-detail]');
+    if (el) {
+      try {
+        sessionStorage.setItem('sealDetailCtx', JSON.stringify({ seal: TARGET.name, org: TARGET.org, admin: '李四', signer: '李四', riskProcess: '1' }));
+        sessionStorage.removeItem('sealPermissionApproved');
+      } catch (err) {}
+      location.href = 'index-seal-detail.html#' + encodeURIComponent(TARGET.name);
+      return;
+    }
+    if (e.target.closest('[data-bg-op]')) toast('该风险为历史示例记录，本次演示请处理首行「黄埔公司-发票专用章」');
+  });
+
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+    activeTab = t.dataset.tab;
+    pageNo = 1;
+    render();
+  }));
+  document.getElementById('btnQuery').addEventListener('click', () => { pageNo = 1; render(); });
+  document.getElementById('btnReset').addEventListener('click', () => {
+    document.getElementById('keyword').value = '';
+    ruleSel.selectedIndex = 0;
+    document.getElementById('fLevel').selectedIndex = 0;
+    pageNo = 1;
+    render();
+  });
+  ruleSel.addEventListener('change', () => { pageNo = 1; render(); });
+  document.getElementById('fLevel').addEventListener('change', () => { pageNo = 1; render(); });
+  document.getElementById('pgSize').addEventListener('change', e => {
+    pageSize = Number(e.target.value);
+    pageNo = 1;
+    render();
+  });
+  document.getElementById('pgButtons').addEventListener('click', e => {
+    const btn = e.target.closest('[data-page]');
+    if (!btn || btn.disabled) return;
+    pageNo = Number(btn.dataset.page);
+    render();
+  });
+  render();
+  if (resolved) toast('权限变更审批已通过，该印章风险已解除');
+</script>
+<script src="role-nav.js?v=3"></script>
+</body>
+</html>

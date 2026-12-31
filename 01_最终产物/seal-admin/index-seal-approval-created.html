@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>印章审批单 · 印控管理 · 名称统一v40</title>
+  <style>
+    :root {
+      --navy: #102c5c; --blue: #2b7cf0; --ink: #1b2941; --muted: #78869a;
+      --line: #e7edf5; --bg: #f4f7fb; --card: #ffffff;
+      --success: #17a26b; --success-soft: #e9f8f1;
+      --warning: #e0981a; --warning-soft: #fdf5e6;
+      --danger: #e05050; --danger-soft: #fdf0f0;
+      --shadow: 0 3px 14px rgba(28, 58, 102, 0.055); --radius: 9px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; color: var(--ink); background: var(--bg); font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif; font-size: 14px; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .app { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* 顶部栏：与制作页一致 */
+    .topbar { height: 58px; background: #fff; display: flex; align-items: center; padding: 0 22px; border-bottom: 1px solid var(--line); box-shadow: 0 1px 5px rgba(0,0,0,.03); flex: 0 0 auto; position: relative; }
+    .collapse { font-size: 22px; color: #6d7b8f; margin-right: 6px; cursor: pointer; background: none; border: 0; line-height: 1; padding: 4px 8px; }
+    .collapse:hover { color: var(--blue); }
+    .topbar h2 { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; font-size: 16px; color: #172b4d; }
+    .top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .btn-approve { height: 32px; padding: 0 14px; border: 1px solid var(--blue); border-radius: 5px; background: var(--blue); color: #fff; font-weight: 600; }
+    .btn-approve:hover { background: #1d6ad6; border-color: #1d6ad6; }
+    .btn-reject { height: 32px; padding: 0 14px; border: 1px solid #f0c2c2; border-radius: 5px; background: #fff; color: #d9534f; font-weight: 600; }
+    .btn-reject:hover { background: #fdf0f0; border-color: #e05050; }
+
+    /* 主体：AI 预审已合并进审批单，单栏铺满 */
+    .page { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); padding: 14px; overflow: hidden; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+    .ai-avatar { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: linear-gradient(135deg,#3a8aed,#7b6be8); color: #fff; font-size: 17px; }
+    .ai-card { margin-top: 12px; padding: 12px; border-radius: 8px; border: 1px solid #e4ebf4; background: #fff; }
+    .ai-card-title { font-size: 12px; font-weight: 600; color: #33577f; display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .ai-card-title .ic { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 5px; background: #eaf3ff; color: #2b7cf0; font-size: 11px; }
+    .conclusion { font-size: 12px; color: #465774; line-height: 1.8; }
+    .conclusion .risk { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; margin-right: 5px; }
+    .risk.mid { background: var(--warning-soft); color: var(--warning); }
+    .risk.low { background: var(--success-soft); color: var(--success); }
+    .risk.high { background: var(--danger-soft); color: var(--danger); }
+    .basis-row { padding: 7px 0; border-top: 1px dashed #e7edf5; font-size: 11.5px; color: #5a6a82; line-height: 1.65; }
+    .basis-row:first-of-type { border-top: 0; }
+    .basis-row .src { color: #2b5e9d; font-weight: 600; }
+
+    /* 审批流程内的 AI 生成标签（点击查看 AI 审批结论与制度依据） */
+    .ai-flow-btn { margin-left: auto; position: relative; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 12px; border: 1px solid #d9e4fb; background: linear-gradient(135deg,#f2f6ff,#eef2ff); color: #4a67b8; font-size: 11px; font-weight: 500; letter-spacing: .2px; cursor: pointer; transition: .2s; }
+    .ai-flow-btn .dot { width: 6px; height: 6px; border-radius: 50%; background: #6d7ee6; box-shadow: 0 0 0 3px rgba(109,126,230,.14); }
+    .ai-flow-btn .chev { color: #90a0c6; font-size: 13px; line-height: 1; margin-left: 1px; }
+    .ai-flow-btn:hover { background: linear-gradient(135deg,#e6edff,#e9efff); border-color: #bfd0fa; color: #2f4fa8; }
+    .ai-flow-btn:hover .chev { color: #4a67b8; }
+    .ai-flow-btn.open { background: linear-gradient(135deg,#e6edff,#e9efff); border-color: #bfd0fa; color: #2f4fa8; }
+    .ai-flow-btn.open .chev { transform: rotate(90deg); color: #4a67b8; }
+    .ai-flow-btn .chev { transition: transform .2s ease; }
+    .ai-flow-btn::after { content: "点击查看 AI 审批结论与制度依据"; position: absolute; right: 0; top: calc(100% + 8px); white-space: nowrap; padding: 5px 9px; border-radius: 5px; background: #1b2941; color: #fff; font-size: 11px; font-weight: 400; opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 5; }
+    .ai-flow-btn:hover::after { opacity: 1; }
+    .ai-modal-mask { position: fixed; inset: 0; background: rgba(16,34,62,.45); display: none; align-items: center; justify-content: center; z-index: 100; }
+    .ai-modal-mask.show { display: flex; }
+    .ai-modal { width: 560px; max-width: calc(100vw - 32px); max-height: 78vh; overflow-y: auto; background: #fff; border-radius: 10px; box-shadow: 0 20px 60px rgba(16,44,92,.28); animation: aiModalIn .22s ease; }
+    @keyframes aiModalIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+    .ai-modal-hd { display: flex; align-items: center; gap: 10px; padding: 15px 20px; border-bottom: 1px solid var(--line); }
+    .ai-modal-hd .ai-avatar { width: 28px; height: 28px; font-size: 15px; border-radius: 8px; }
+    .ai-modal-title { font-size: 15px; font-weight: 700; color: #1d3557; }
+    .ai-modal-close { margin-left: auto; border: 0; background: none; color: #8a97a8; font-size: 20px; cursor: pointer; line-height: 1; padding: 2px 6px; }
+    .ai-modal-close:hover { color: var(--blue); }
+    .ai-modal-bd { padding: 16px 20px 22px; }
+    .ai-modal-bd .ai-card { margin-top: 0; }
+    .ai-modal-bd .ai-card + .ai-card { margin-top: 14px; }
+
+    /* 印章信息预审结果：默认收起，点击后逐项计算加载 */
+    .sd-hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .sd-hd-title { font-size: 13px; font-weight: 600; color: #253b5e; }
+    .precheck-drawer { display: none; margin-top: 13px; padding: 12px 14px; border: 1px solid #e4ebf4; border-radius: 8px; background: #fff; animation: drawerIn .22s ease; }
+    .precheck-drawer.show { display: block; }
+    @keyframes drawerIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+    .pc-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .pc-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 11px; font-size: 11px; font-weight: 600; }
+    .pc-badge.ok { background: var(--success-soft); color: var(--success); }
+    .pc-badge.warn { background: var(--warning-soft); color: var(--warning); }
+    .pc-badge.loading { background: #eaf3ff; color: var(--blue); }
+    .pc-summary { font-size: 11px; color: #8a97a8; }
+    .pc-item { display: flex; gap: 9px; padding: 8px 0; border-top: 1px dashed #e7edf5; }
+    .pc-item:first-of-type { border-top: 0; }
+    .pc-item.enter { animation: pcIn .28s ease both; }
+    @keyframes pcIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+    .pc-ic { width: 16px; height: 16px; flex: 0 0 16px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 700; margin-top: 1px; }
+    .pc-ic.ok { background: var(--success-soft); color: var(--success); }
+    .pc-ic.warn { background: var(--warning-soft); color: var(--warning); }
+    .pc-main { min-width: 0; }
+    .pc-name { font-size: 11.5px; color: #33455f; font-weight: 600; }
+    .pc-desc { font-size: 11px; color: #8a97a8; margin-top: 2px; line-height: 1.55; }
+
+    /* 右侧审批单 */
+    .sheet { min-height: 0; overflow-y: auto; padding: 20px 24px 30px; }
+    .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 2px solid var(--line); }
+    .sheet-title { font-size: 19px; font-weight: 700; color: #1d3557; }
+    .sheet-no { margin-top: 8px; color: #8a97a8; font-size: 12px; }
+    .sheet-no b { color: #4a6080; font-weight: 500; }
+    .status-tag { padding: 5px 12px; border-radius: 14px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .status-tag.pending { background: var(--warning-soft); color: var(--warning); }
+    .status-tag.done { background: var(--success-soft); color: var(--success); }
+    .status-tag.timeout { background: var(--danger-soft); color: var(--danger); }
+
+    /* 印章详情（对齐真实审批详情） */
+    .seal-detail { margin-top: 16px; padding: 15px 18px; background: #fbfcfe; border: 1px solid var(--line); border-radius: 8px; }
+    .sd-top { display: flex; align-items: center; gap: 14px; padding-bottom: 13px; border-bottom: 1px dashed #e7edf5; }
+    .sd-seal { width: 66px; height: 66px; flex: 0 0 auto; }
+    .sd-seal svg { width: 66px; height: 66px; display: block; }
+    .sd-name { font-size: 16px; font-weight: 700; color: #1d3557; }
+    .sd-name.link { color: var(--blue); cursor: pointer; }
+    .sd-name.link:hover { text-decoration: underline; }
+    .sd-tags { margin-top: 7px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .sd-tag { font-size: 10px; color: #5b7396; background: #eaf3ff; border: 1px solid #d7e6fb; border-radius: 10px; padding: 2px 8px; }
+    .sd-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px 20px; margin-top: 13px; }
+    .sd-item { min-width: 0; }
+    .sd-item .k { display: block; color: #93a0b0; font-size: 11px; }
+    .sd-item .v { display: block; color: #33455f; font-size: 12.5px; margin-top: 4px; word-break: break-all; }
+    .sd-item .v.ok { color: var(--success); }
+
+    .info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 24px; margin-top: 18px; padding: 16px 18px; background: #f8fafc; border-radius: 8px; }
+    .info-item .k { color: #93a0b0; font-size: 11px; }
+    .info-item .v { color: #33455f; font-size: 13px; font-weight: 500; margin-top: 4px; }
+
+    .sec { margin-top: 22px; }
+    .sec-h { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #253b5e; margin-bottom: 14px; }
+    .sec-h::before { content: ""; width: 3px; height: 15px; border-radius: 2px; background: var(--blue); }
+
+    /* 审批路径流转 */
+    .flow { position: relative; display: flex; justify-content: space-between; padding: 8px 4px 4px; }
+    .flow::before { content: ""; position: absolute; left: var(--line-left, 7%); right: var(--line-right, 7%); top: var(--line-top, 27px); height: 3px; background: #e4ebf4; z-index: 0; }
+    .flow-progress { position: absolute; left: var(--line-left, 7%); top: var(--line-top, 27px); height: 3px; background: var(--blue); z-index: 1; width: 0; transition: width .6s ease; }
+    .node { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .node-dot { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid #d4deea; display: grid; place-items: center; color: #b6c0cd; font-size: 11px; transition: all .35s ease; }
+    .node-name { margin-top: 10px; font-size: 12px; color: #7a8798; line-height: 1.5; transition: color .35s ease; }
+    .node-person { margin-top: 3px; font-size: 11px; color: #a6b1c0; }
+    .node-time { margin-top: 2px; font-size: 10px; color: #b6c0cd; }
+    .node.done .node-dot { background: var(--success); border-color: var(--success); color: #fff; }
+    .node.done .node-name { color: #33577f; font-weight: 600; }
+    .node.done .node-person { color: #5a6a82; }
+    .node.current .node-dot { background: #fff; border-color: var(--blue); color: var(--blue); box-shadow: 0 0 0 4px rgba(43,124,240,.14); animation: pulse 1.4s ease-in-out infinite; }
+    .node.current .node-name { color: var(--blue); font-weight: 600; }
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 4px rgba(43,124,240,.14); } 50% { box-shadow: 0 0 0 8px rgba(43,124,240,.05); } }
+    .node.done .node-dot { animation: pop .4s ease; }
+    @keyframes pop { 0% { transform: scale(.5); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+    .node.reject .node-dot { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .node.reject .node-name { color: var(--danger); font-weight: 600; }
+    .node.reject .node-person, .node.reject .node-time { color: #d88b8b; }
+
+    .timeline { margin-top: 20px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .tl-row { display: flex; align-items: flex-start; gap: 12px; padding: 11px 16px; border-bottom: 1px solid #f0f2f6; opacity: 0; transform: translateY(6px); transition: opacity .4s ease, transform .4s ease; }
+    .tl-row:last-child { border-bottom: 0; }
+    .tl-row.show { opacity: 1; transform: none; }
+    .tl-dot { width: 18px; height: 18px; border-radius: 50%; flex: 0 0 auto; display: grid; place-items: center; font-size: 10px; margin-top: 1px; }
+    .tl-dot.done { background: var(--success-soft); color: var(--success); }
+    .tl-dot.current { background: #eaf3ff; color: var(--blue); }
+    .tl-dot.wait { background: #f0f2f6; color: #a6b1c0; }
+    .tl-dot.reject { background: var(--danger-soft); color: var(--danger); }
+    .tl-main { flex: 1; }
+    .tl-name { font-size: 12.5px; color: #33455f; font-weight: 500; }
+    .tl-desc { margin-top: 3px; font-size: 11.5px; color: #8a97a8; line-height: 1.6; }
+    .tl-status { font-size: 11px; padding: 2px 8px; border-radius: 10px; flex: 0 0 auto; }
+    .tl-status.done { background: var(--success-soft); color: var(--success); }
+    .tl-status.current { background: #eaf3ff; color: var(--blue); }
+    .tl-status.wait { background: #f0f2f6; color: #a6b1c0; }
+    .tl-status.reject { background: var(--danger-soft); color: var(--danger); }
+
+    .toast { position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%) translateY(20px); background: #1b2941; color: #fff; padding: 10px 18px; border-radius: 6px; font-size: 13px; opacity: 0; pointer-events: none; transition: all .3s ease; z-index: 50; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media(max-width: 980px) { .page { overflow-y: auto; } .info-grid { grid-template-columns: repeat(2,1fr); } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <button class="collapse" id="backBtn" title="返回制作页">‹</button>
+      <h2>印章审批单</h2>
+      <div class="top-actions">
+        <button class="btn btn-sm btn-approve" id="approveBtn" type="button">审批同意</button>
+        <button class="btn btn-sm btn-reject" id="rejectBtn" type="button">审批拒绝</button>
+      </div>
+    </header>
+
+    <section class="page">
+      <!-- 审批单（AI 预审与审批结论均合并进单内） -->
+      <section class="panel sheet">
+        <div class="sheet-head">
+          <div>
+            <div class="sheet-title" id="sheetTitle">印章刻制审批单</div>
+            <div class="sheet-no">申请单号 <b id="sheetNo">QYS-SQ-2026-0018</b>　·　提交时间 <b id="sheetTime">—</b></div>
+          </div>
+          <span class="status-tag pending" id="sheetStatus">审批中</span>
+        </div>
+
+        <!-- 印章详情：对齐真实审批详情（印章图案 + 证书/防伪） -->
+        <div class="seal-detail">
+          <div class="sd-hd">
+            <span class="sd-hd-title">印章信息</span>
+            <button class="ai-flow-btn" id="precheckBtn" type="button" title="点击后逐项计算印章信息预审结果">
+              <span class="dot"></span><span class="label">AI 印章信息预审</span><span class="chev">›</span>
+            </button>
+          </div>
+          <div class="sd-top">
+            <div class="sd-seal" id="sdSeal"></div>
+            <div>
+              <div class="sd-name" id="sdName">黄埔公司-公章</div>
+              <div class="sd-tags"><span class="sd-tag" id="sdTag1">电子印章</span><span class="sd-tag" id="sdTag2">规格(圆形42mm)</span></div>
+            </div>
+          </div>
+          <div class="sd-grid">
+            <div class="sd-item"><span class="k">所属组织</span><span class="v" id="sdOrg">维森集团上海黄埔公司</span></div>
+            <div class="sd-item"><span class="k">印章类型</span><span class="v" id="sdType">公章</span></div>
+            <div class="sd-item"><span class="k">法人单位</span><span class="v" id="sdLegal">维森集团上海黄埔公司</span></div>
+            <div class="sd-item"><span class="k">印章规格</span><span class="v" id="sdSpec">圆形42mm</span></div>
+            <div class="sd-item"><span class="k">管理员</span><span class="v" id="sdAdmin">周宇宙</span></div>
+            <div class="sd-item"><span class="k">签章人</span><span class="v" id="sdSigner">李娜</span></div>
+            <div class="sd-item"><span class="k">印章安全</span><span class="v ok" id="sdSafe">已启用</span></div>
+            <div class="sd-item"><span class="k">数字证书</span><span class="v ok" id="sdCert">已启用</span></div>
+            <div class="sd-item"><span class="k">防伪技术</span><span class="v ok" id="sdAnti">已启用</span></div>
+            <div class="sd-item"><span class="k">印章状态</span><span class="v ok" id="sdStatus">审批中</span></div>
+          </div>
+          <!-- 预审抽屉：默认收起，点击上方标签后逐项计算加载 -->
+          <div class="precheck-drawer" id="precheckDrawer">
+            <div class="pc-head">
+              <span class="pc-badge loading" id="pcBadge">◌ 正在逐项核验…</span>
+              <span class="pc-summary" id="pcSummary">准备校验</span>
+            </div>
+            <div id="aiPrecheck"></div>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-h">申请信息</div>
+          <div class="info-grid" style="margin-top:0;grid-template-columns:repeat(4,1fr);">
+            <div class="info-item"><div class="k">申请人</div><div class="v" id="iApplicant">—</div></div>
+            <div class="info-item"><div class="k">申请组织</div><div class="v" id="iOrg">维森集团上海黄埔公司</div></div>
+            <div class="info-item"><div class="k">申请时间</div><div class="v" id="iApplyTime">—</div></div>
+            <div class="info-item"><div class="k">事项类别</div><div class="v" id="iLevel">重要事项</div></div>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-h">审批流程<button class="ai-flow-btn" id="aiFlowBtn" type="button" title="查看 AI 审批结论与制度依据" aria-label="当前流程由AI自动生成，点击查看 AI 审批结论与制度依据"><span class="dot"></span>当前流程由AI自动生成<span class="chev">›</span></button></div>
+          <div class="flow" id="flow">
+            <div class="flow-progress" id="flowProgress"></div>
+            <!-- 节点由 JS 渲染 -->
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-h">审批流转记录</div>
+          <div class="timeline" id="timeline">
+            <!-- 记录由 JS 渲染 -->
+          </div>
+        </div>
+      </section>
+    </section>
+  </div>
+
+  <!-- 审批流程内 AI 审批结论与制度依据弹窗 -->
+  <div class="ai-modal-mask" id="aiFlowMask">
+    <div class="ai-modal" role="dialog" aria-modal="true" aria-label="AI 审批结论与制度依据">
+      <div class="ai-modal-hd">
+        <div class="ai-avatar">✦</div>
+        <div class="ai-modal-title">AI 审批结论与制度依据</div>
+        <button class="ai-modal-close" id="aiFlowClose" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="ai-modal-bd">
+        <div class="ai-card">
+          <div class="ai-card-title"><span class="ic">✦</span>AI 审批结论</div>
+          <div class="conclusion" id="aiConclusion"></div>
+        </div>
+        <div class="ai-card">
+          <div class="ai-card-title"><span class="ic">§</span>命中的制度依据</div>
+          <div id="aiBasis"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">操作已完成</div>
+
+  <script>
+    /* 读取制作页传递的数据；无上下文时统一默认黄埔公司-公章，避免回退到旧示例章 */
+    const DEFAULT_CTX = {
+      type: '公章', applyType: '印章刻制', level: '重要事项',
+      org: '维森集团上海黄埔公司', dept: '总经理办公室',
+      name: '黄埔公司-公章',
+      applicant: '周宇宙', admin: '周宇宙', signer: '李娜',
+      status: '审批中', sheetNo: 'QYS-SQ-2026-0018'
+    };
+    function loadCtx() {
+      let c = {};
+      try { c = JSON.parse(sessionStorage.getItem('sealApprovalCtx') || '{}') || {}; } catch (e) { c = {}; }
+      const scene = new URLSearchParams(location.search).get('scene');
+      if (scene === 'create') {
+        // 场景3：印章刻制审批 —— 固定为黄埔公司-公章刻制场景
+        c = Object.assign({}, DEFAULT_CTX, { sheetNo: 'QYS-SQ-2026-0017', from: 'create-scene' });
+      }
+      return Object.assign({}, DEFAULT_CTX, c);
+    }
+    const ctx = loadCtx();
+    const type = ctx.type || DEFAULT_CTX.type;
+    const isGongzhang = /公章/.test(type) && !/合同|财务/.test(type);
+    const isFinance = /财务/.test(type);
+    const APPLICANT = ctx.applicant || '周宇宙';
+    /* 基于实际提交时间生成流转时间（列表页传入时以传入时间为准，保证字段一致） */
+    const SUBMIT_AT = (function () {
+      if (ctx.applyTime) {
+        const d = new Date(String(ctx.applyTime).replace(/-/g, '/'));
+        if (!isNaN(d.getTime())) return d;
+      }
+      return new Date();
+    })();
+    const pad = n => String(n).padStart(2, '0');
+    const fmtFull = d => d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    const fmtHM = mins => { const d = new Date(SUBMIT_AT.getTime() + mins*60000); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+    const fmtFullAdd = mins => fmtFull(new Date(SUBMIT_AT.getTime() + mins*60000));
+
+    /* 按章种与事项类别生成审批路径与依据 */
+    function buildPlan() {
+      const org = ctx.org || DEFAULT_CTX.org;
+      if (isGongzhang) {
+        return {
+          level: '重要事项', risk: '中风险',
+          conclusion: '本次申请刻制<b>' + (ctx.name || '集团公章') + '</b>（公章），属重要事项。依据审批分级，需经部门负责人审核、总经理审批，并由印章管理员备案后启用。',
+          basis: [
+            { src:'《印章管理制度（通用版）》第四十一条', text:'重要事项由部门负责人审核，总经理或授权领导审批。' },
+            { src:'《印章管理制度（通用版）》第二十七条', text:'刻制印章经所在单位负责人审核、归口管理部门复核，报授权领导批准后办理。' }
+          ],
+          result: (ctx.name || '集团公章') + '为法定名称章，属重要事项。已完成部门负责人审核，正流转至总经理审批；通过后由印章管理员备案、下发启用通知。',
+          nodes: [
+            { name:'申请提交', person: APPLICANT, time:fmtHM(0), state:'done' },
+            { name:'部门负责人审核', person:'部门负责人', time:fmtHM(14), state:'done' },
+            { name:'归口管理部门复核', person:'归口管理部门', time:fmtHM(49), state:'done' },
+            { name:'总经理审批', person:'总经理/授权领导', time:'待审批', state:'current' },
+            { name:'印章管理员备案', person: ctx.admin || '周宇宙', time:'待接收', state:'wait' }
+          ],
+          steps: [
+            { name:'提交刻制申请', desc:'申请人提交《印章刻制申请审批表》，系统自动创建审批单', state:'done', time:fmtFullAdd(0) },
+            { name:'部门负责人审核', desc:'部门负责人审核印章名称、类别、用途与管理部门，确认属实', state:'done', time:fmtFullAdd(14) },
+            { name:'归口管理部门复核', desc:'归口管理部门复核刻制依据与归口管理部门，核对岗位分离', state:'done', time:fmtFullAdd(49) },
+            { name:'总经理审批', desc:'按第四十一条重要事项权限，待总经理或授权领导审批', state:'current', time:'处理中' },
+            { name:'印章管理员备案', desc:'审批通过后由印章管理员备案、登记台账并下发启用通知', state:'wait', time:'待接收' }
+          ]
+        };
+      }
+      if (isFinance) {
+        return {
+          level: '重要事项', risk: '高风险',
+          conclusion: '本次申请使用<b>财务专用章</b>，属重要事项且涉资金事项。依据审批分级，需部门负责人与财务专业审核、总经理审批，且须双人保管。',
+          basis: [
+            { src:'《印章管理制度（通用版）》第四十一条', text:'重要事项由部门负责人、法务或财务专业审核，总经理或授权领导审批。' },
+            { src:'《印章管理制度（通用版）》第十五条', text:'财务专用章与法人名章应由不同人员保管（双人保管）。' }
+          ],
+          result: '财务专用章涉及资金与结算，命中高风险规则。需财务专业审核并以双人保管为启用前提，当前签章人与管理员已分离，正流转至总经理审批。',
+          nodes: [
+            { name:'申请提交', person: APPLICANT, time:fmtHM(0), state:'done' },
+            { name:'部门负责人审核', person:'部门负责人', time:fmtHM(19), state:'done' },
+            { name:'财务专业审核', person:'财务部门', time:fmtHM(44), state:'current' },
+            { name:'总经理审批', person:'总经理/授权领导', time:'待审批', state:'wait' },
+            { name:'印章管理员备案', person: ctx.admin || '周宇宙', time:'待接收', state:'wait' }
+          ],
+          steps: [
+            { name:'提交刻制申请', desc:'申请人提交刻制审批表，系统自动创建审批单', state:'done', time:fmtFullAdd(0) },
+            { name:'部门负责人审核', desc:'部门负责人审核用途、财务事项必要性与岗位分离', state:'done', time:fmtFullAdd(19) },
+            { name:'财务专业审核', desc:'财务部门审核财务印章管理要求与双人保管落实情况', state:'current', time:'处理中' },
+            { name:'总经理审批', desc:'按第四十一条重要事项权限，待总经理审批', state:'wait', time:'待审批' },
+            { name:'印章管理员备案', desc:'审批通过后备案、登记台账并下发启用通知', state:'wait', time:'待接收' }
+          ]
+        };
+      }
+      return {
+        level: '重要事项', risk: '中风险',
+        conclusion: '本次申请使用<b>合同专用章</b>（合同协议类），属重要事项。依据审批分级，需部门负责人与法务专业审核、总经理审批，再由印章管理员备案。',
+        basis: [
+          { src:'《印章管理制度（通用版）》第四十一条', text:'重要事项由部门负责人、法务或财务专业审核，总经理或授权领导审批。' },
+          { src:'《印章管理制度（通用版）》第二十七条', text:'刻制印章经所在单位负责人审核、归口管理部门复核，报授权领导批准后办理。' }
+        ],
+        result: '合同专用章用于合同协议签署，属重要事项。部门负责人审核已通过，法务专业审核已通过，正流转至总经理审批；通过后由印章管理员备案。',
+        nodes: [
+          { name:'申请提交', person: APPLICANT, time:fmtHM(0), state:'done' },
+          { name:'部门负责人审核', person:'部门负责人', time:fmtHM(14), state:'done' },
+          { name:'法务专业审核', person:'法务合规部门', time:fmtHM(41), state:'done' },
+          { name:'总经理审批', person:'总经理/授权领导', time:'待审批', state:'current' },
+          { name:'印章管理员备案', person: ctx.admin || '周宇宙', time:'待接收', state:'wait' }
+        ],
+        steps: [
+          { name:'提交刻制申请', desc:'申请人提交《印章刻制申请审批表》，系统自动创建审批单', state:'done', time:fmtFullAdd(0) },
+          { name:'部门负责人审核', desc:'部门负责人审核印章名称、类别、用途与管理部门', state:'done', time:fmtFullAdd(14) },
+          { name:'法务专业审核', desc:'法务合规部门审核适用条款与用印规范，出具意见', state:'done', time:fmtFullAdd(41) },
+          { name:'总经理审批', desc:'按第四十一条重要事项权限，待总经理或授权领导审批', state:'current', time:'处理中' },
+          { name:'印章管理员备案', desc:'审批通过后由印章管理员备案、登记台账并下发启用通知', state:'wait', time:'待接收' }
+        ]
+      };
+    }
+
+    const plan = buildPlan();
+
+    /* 填充表单与结论 */
+    function txt(id, v) { const el = document.getElementById(id); if (el) el.textContent = v; }
+    txt('sheetTitle', (ctx.level || plan.level) + ' · ' + (ctx.applyType || '印章刻制') + '审批单');
+    if (ctx.status) {
+      const st = document.getElementById('sheetStatus');
+      st.textContent = ctx.status;
+      st.className = 'status-tag ' + (ctx.status === '审批中' ? 'pending' : ctx.status === '已超时' ? 'timeout' : 'done');
+    }
+    txt('iOrg', ctx.org || DEFAULT_CTX.org);
+    txt('iDept', ctx.dept || DEFAULT_CTX.dept);
+    txt('iName', ctx.name || DEFAULT_CTX.name);
+    txt('iLevel', plan.level);
+    txt('iApplicant', APPLICANT);
+    txt('iApplyTime', fmtFull(SUBMIT_AT));
+    txt('sheetTime', fmtFull(SUBMIT_AT));
+    txt('sheetNo', ctx.sheetNo || 'QYS-SQ-2026-0018');
+
+    /* 印章详情：名称、规格、图案、证书/防伪 */
+    const sealName = ctx.name || DEFAULT_CTX.name;
+    const diameter = isFinance ? '40' : '42';
+    const org = ctx.org || DEFAULT_CTX.org;
+    txt('sdName', sealName);
+    txt('sdOrg', org);
+    txt('sdType', type);
+    txt('sdLegal', org);
+    txt('sdSpec', '圆形' + diameter + 'mm');
+    txt('sdTag2', '规格(圆形' + diameter + 'mm)');
+    txt('sdAdmin', ctx.admin || '周宇宙');
+    txt('sdSigner', ctx.signer || '李娜');
+    const ringText = /公章/.test(type) && !/合同|财务/.test(type) ? '公章' : type;
+    document.getElementById('sdSeal').innerHTML =
+      '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs><path id="sealArcTop" d="M 15 50 A 35 35 0 0 1 85 50"/><path id="sealArcBottom" d="M 20 50 A 30 30 0 0 0 80 50"/></defs>' +
+      '<circle cx="50" cy="50" r="46" fill="none" stroke="#cf3b36" stroke-width="3"/>' +
+      '<circle cx="50" cy="50" r="41" fill="none" stroke="#cf3b36" stroke-width="1"/>' +
+      '<text fill="#cf3b36" font-size="8.5" letter-spacing="0.6"><textPath href="#sealArcTop" startOffset="50%" text-anchor="middle">' + org + '</textPath></text>' +
+      '<text fill="#cf3b36" font-size="10" font-weight="bold" letter-spacing="1"><textPath href="#sealArcBottom" startOffset="50%" text-anchor="middle">' + ringText + '</textPath></text>' +
+      '<polygon points="50,32 54,45 68,45 57,53 61,66 50,58 39,66 43,53 32,45 46,45" fill="#cf3b36"/>' +
+      '</svg>';
+    document.getElementById('aiConclusion').innerHTML = '<span class="risk ' + (plan.risk==='高风险'?'high':plan.risk==='低风险'?'low':'mid') + '">' + plan.risk + '</span>' + plan.conclusion;
+    document.getElementById('aiBasis').innerHTML = plan.basis.map(b => '<div class="basis-row"><span class="src">' + b.src + '</span>　' + b.text + '</div>').join('');
+
+    /* 印章信息预审：默认收起，点击后逐项实时计算并加载结果 */
+    const precheckBtn = document.getElementById('precheckBtn');
+    const precheckDrawer = document.getElementById('precheckDrawer');
+    const pcBadge = document.getElementById('pcBadge');
+    const pcSummary = document.getElementById('pcSummary');
+    const aiPrecheck = document.getElementById('aiPrecheck');
+    const PRECHECK_ITEMS = [
+      () => ({ ok: true, name: '印章名称与组织一致', desc: '名称「' + sealName + '」与所属组织「' + org + '」匹配，命名规范。' }),
+      () => ({ ok: true, name: '章面规格合规', desc: type + '采用圆形' + diameter + 'mm，' + (isGongzhang ? '符合公章 42mm 标准。' : isFinance ? '符合财务专用章规格要求。' : '符合专用章规格要求。') }),
+      () => ({ ok: true, name: '组织与法人单位一致', desc: '所属组织与法人单位均为「' + org + '」，主体信息一致。' }),
+      () => {
+        const admin = ctx.admin || '周宇宙', signer = ctx.signer || '李娜', separated = admin !== signer;
+        return { ok: separated, name: separated ? '管理员与签章人岗位分离' : '管理员与签章人为同一人', desc: separated ? '管理员「' + admin + '」与签章人「' + signer + '」为不同人员，符合岗位分离要求。' : '管理员与签章人均为「' + admin + '」，建议按制度分离岗位。' };
+      },
+      () => ({ ok: true, name: '安全策略已启用', desc: '印章安全、数字证书、防伪技术三项均已启用，符合电子印章管理要求。' }),
+      () => ({ ok: true, name: '数字证书有效', desc: '数字证书由合规 CA 机构签发，状态正常，可用于签署。' })
+    ];
+    let precheckOpen = false, precheckTimer = null, precheckPass = 0, precheckLoaded = 0;
+    function closePrecheck() {
+      clearTimeout(precheckTimer);
+      precheckOpen = false;
+      precheckDrawer.classList.remove('show');
+      precheckBtn.classList.remove('open');
+      precheckBtn.querySelector('.label').textContent = 'AI 印章信息预审';
+      aiPrecheck.innerHTML = '';
+      precheckPass = 0; precheckLoaded = 0;
+    }
+    function runPrecheck() {
+      closePrecheck();
+      precheckOpen = true;
+      precheckDrawer.classList.add('show');
+      precheckBtn.classList.add('open');
+      precheckBtn.querySelector('.label').textContent = '收起预审结果';
+      pcBadge.className = 'pc-badge loading';
+      pcBadge.textContent = '◌ 正在逐项核验…';
+      pcSummary.textContent = '已校验 0 / ' + PRECHECK_ITEMS.length + ' 项';
+      function step() {
+        if (!precheckOpen) return;
+        const item = PRECHECK_ITEMS[precheckLoaded]();
+        const row = document.createElement('div');
+        row.className = 'pc-item enter';
+        row.innerHTML = '<span class="pc-ic ' + (item.ok ? 'ok' : 'warn') + '">' + (item.ok ? '✓' : '!') + '</span>' +
+          '<div class="pc-main"><div class="pc-name">' + item.name + '</div><div class="pc-desc">' + item.desc + '</div></div>';
+        aiPrecheck.appendChild(row);
+        if (item.ok) precheckPass++;
+        precheckLoaded++;
+        if (precheckLoaded < PRECHECK_ITEMS.length) {
+          pcSummary.textContent = '正在核验第 ' + (precheckLoaded + 1) + ' 项…（已完成 ' + precheckLoaded + ' / ' + PRECHECK_ITEMS.length + '）';
+          precheckTimer = setTimeout(step, 240);
+        } else {
+          pcBadge.className = 'pc-badge ' + (precheckPass === PRECHECK_ITEMS.length ? 'ok' : 'warn');
+          pcBadge.textContent = precheckPass === PRECHECK_ITEMS.length ? '✓ 预审通过' : '! 需关注 ' + (PRECHECK_ITEMS.length - precheckPass) + ' 项';
+          pcSummary.textContent = '共 ' + PRECHECK_ITEMS.length + ' 项校验，' + (precheckPass === PRECHECK_ITEMS.length ? '全部通过' : precheckPass + ' 项通过');
+        }
+      }
+      precheckTimer = setTimeout(step, 180);
+    }
+    precheckBtn.addEventListener('click', () => { precheckOpen ? closePrecheck() : runPrecheck(); });
+
+    /* 渲染审批路径节点 */
+    const flow = document.getElementById('flow');
+    const prog = document.getElementById('flowProgress');
+    plan.nodes.forEach((n, i) => {
+      const d = document.createElement('div');
+      d.className = 'node';
+      d.innerHTML = '<div class="node-dot">' + (n.state==='done'?'✓':(i+1)) + '</div>' +
+        '<div class="node-name">' + n.name + '</div>' +
+        '<div class="node-person">' + n.person + '</div>' +
+        '<div class="node-time">' + n.time + '</div>';
+      flow.appendChild(d);
+    });
+
+    /* 按节点圆心定位横线：横向对准首尾节点，纵向穿过圆心 */
+    function layoutFlow() {
+      const dots = Array.from(flow.querySelectorAll('.node-dot'));
+      if (!dots.length) return;
+      const fRect = flow.getBoundingClientRect();
+      const first = dots[0].getBoundingClientRect();
+      const last = dots[dots.length - 1].getBoundingClientRect();
+      const x1 = first.left + first.width / 2 - fRect.left;
+      const x2 = last.left + last.width / 2 - fRect.left;
+      const cy = first.top + first.height / 2 - fRect.top;
+      flow.style.setProperty('--line-left', x1 + 'px');
+      flow.style.setProperty('--line-right', (fRect.width - x2) + 'px');
+      flow.style.setProperty('--line-top', (cy - 1.5) + 'px');
+      prog.style.left = x1 + 'px';
+      prog.style.top = (cy - 1.5) + 'px';
+      flow._line = { x1: x1, x2: x2 };
+    }
+    layoutFlow();
+
+    /* 渲染流转记录 */
+    const timeline = document.getElementById('timeline');
+    function renderTimeline() {
+      timeline.innerHTML = plan.steps.map(s => {
+        const cls = s.state==='done'?'done':s.state==='current'?'current':s.state==='reject'?'reject':'wait';
+        const stTxt = s.state==='done'?'已完成':s.state==='current'?'进行中':s.state==='reject'?'已拒绝':'待处理';
+        const icon = s.state==='done'?'✓':s.state==='current'?'…':s.state==='reject'?'✕':'·';
+        return '<div class="tl-row show"><div class="tl-dot ' + cls + '">' + icon + '</div>' +
+          '<div class="tl-main"><div class="tl-name">' + s.name + '</div><div class="tl-desc">' + s.desc + '</div></div>' +
+          '<div class="tl-status ' + cls + '">' + stTxt + '</div></div>';
+      }).join('');
+    }
+    renderTimeline();
+
+    let approvalDone = false;
+
+    /* 流转动画：节点依次点亮，进度条延伸，记录逐条淡入 */
+    function playFlow() {
+      if (approvalDone) return;
+      const nodes = Array.from(flow.querySelectorAll('.node'));
+      nodes.forEach(n => n.classList.remove('done','current'));
+      prog.style.width = '0';
+      const rows = Array.from(timeline.querySelectorAll('.tl-row'));
+      rows.forEach(r => r.classList.remove('show'));
+      const doneCount = plan.nodes.filter(n => n.state==='done').length;
+      nodes.forEach((n, i) => {
+        setTimeout(() => {
+          if (approvalDone) return;
+          const st = plan.nodes[i].state;
+          if (st === 'done') n.classList.add('done');
+          else if (st === 'current') n.classList.add('current');
+          const dot = n.querySelector('.node-dot');
+          if (plan.nodes[i].state === 'done') dot.textContent = '✓';
+          if (i <= doneCount - 1) {
+            const line = flow._line || { x1: 0, x2: flow.clientWidth };
+            prog.style.width = Math.round((doneCount - 1) / (nodes.length - 1) * (line.x2 - line.x1)) + 'px';
+          }
+          if (rows[i]) rows[i].classList.add('show');
+        }, 260 * (i + 1));
+      });
+      for (let j = doneCount; j < rows.length; j++) {
+        setTimeout(() => { if (!approvalDone && rows[j]) rows[j].classList.add('show'); }, 260 * (doneCount + 1) + 150 * (j - doneCount));
+      }
+    }
+    setTimeout(playFlow, 200);
+    function setProgressTo(count) {
+      const line = flow._line || { x1: 0, x2: flow.clientWidth };
+      prog.style.width = Math.round(Math.max(0, count - 1) / Math.max(1, plan.nodes.length - 1) * (line.x2 - line.x1)) + 'px';
+    }
+    window.addEventListener('resize', () => {
+      layoutFlow();
+      setProgressTo(plan.nodes.filter(n => n.state === 'done').length);
+    });
+
+    /* 按钮 */
+    const toast = document.getElementById('toast'); let tt;
+    function showToast(m) { toast.textContent = m; toast.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('show'), 2200); }
+    // 返回统一回审批列表：无论从制作页、印章列表还是直接打开详情进入
+    const backListUrl = 'index-seal-approval-list.html';
+    document.getElementById('backBtn').title = '返回审批列表';
+    document.getElementById('backBtn').addEventListener('click', () => { location.href = backListUrl; });
+
+    /* 审批同意 / 审批拒绝：结束后流程与记录同步更新，操作按钮隐藏 */
+    function finishApproval(agree) {
+      if (approvalDone) return;
+      approvalDone = true;
+      const now = new Date();
+      const nowHM = pad(now.getHours()) + ':' + pad(now.getMinutes());
+      const nowFull = fmtFull(now);
+      const curIdx = Math.max(0, plan.nodes.findIndex(n => n.state === 'current'));
+      const statusEl = document.getElementById('sheetStatus');
+
+      if (agree) {
+        plan.nodes.forEach(n => { n.state = 'done'; n.time = nowHM; });
+        plan.steps.forEach((s, i) => {
+          s.state = 'done';
+          if (i === curIdx) {
+            s.name = '审批同意';
+            s.desc = '审批人同意本次申请，审批通过，流程结束';
+            s.time = nowFull;
+          } else if (i > curIdx) {
+            s.desc = '审批已通过，印章管理员备案、登记台账并下发启用通知';
+            s.time = nowFull;
+          }
+        });
+        statusEl.textContent = '已通过';
+        statusEl.className = 'status-tag done';
+        txt('sdStatus', '已通过');
+        // 审批通过后，印章名称可点击进入印章详情页（沿用原详情页参数）
+        const sdNameEl = document.getElementById('sdName');
+        sdNameEl.classList.add('link');
+        sdNameEl.title = '点击进入印章详情';
+        sdNameEl.onclick = () => {
+          try {
+            sessionStorage.setItem('sealDetailCtx', JSON.stringify({
+              seal: sealName, org: org, admin: ctx.admin || '周宇宙', signer: ctx.signer || '李娜',
+              spec: '圆形（直径' + diameter + 'mm）', type: type, new: '1'
+            }));
+          } catch (e) {}
+          location.href = 'index-seal-detail.html';
+        };
+      } else {
+        plan.nodes[curIdx].state = 'reject';
+        plan.nodes[curIdx].time = nowHM;
+        plan.steps[curIdx].state = 'reject';
+        plan.steps[curIdx].name = '审批拒绝';
+        plan.steps[curIdx].desc = '审批人驳回本次申请，审批流程终止';
+        for (let i = curIdx + 1; i < plan.steps.length; i++) {
+          plan.steps[i].desc = '审批已终止，无需处理';
+        }
+        statusEl.textContent = '已拒绝';
+        statusEl.className = 'status-tag timeout';
+        txt('sdStatus', '已拒绝');
+      }
+
+      Array.from(flow.querySelectorAll('.node')).forEach((el, i) => {
+        el.classList.remove('done', 'current', 'reject');
+        el.classList.add(plan.nodes[i].state);
+        const dot = el.querySelector('.node-dot');
+        dot.textContent = plan.nodes[i].state === 'done' ? '✓' : plan.nodes[i].state === 'reject' ? '✕' : String(i + 1);
+        el.querySelector('.node-time').textContent = plan.nodes[i].time;
+      });
+      // 先切换为铺满布局，再重新计算连线端点与进度条长度
+      document.querySelector('.page').classList.add('finished');
+      layoutFlow();
+      setProgressTo(plan.nodes.filter(n => n.state === 'done').length);
+      requestAnimationFrame(() => {
+        layoutFlow();
+        setProgressTo(plan.nodes.filter(n => n.state === 'done').length);
+      });
+      renderTimeline();
+      document.getElementById('approveBtn').style.display = 'none';
+      document.getElementById('rejectBtn').style.display = 'none';
+      closePrecheck();
+      precheckBtn.style.display = 'none';
+      showToast(agree ? '审批同意，当前审批流程已结束' : '审批拒绝，当前审批流程已终止');
+    }
+    document.getElementById('approveBtn').addEventListener('click', () => finishApproval(true));
+    document.getElementById('rejectBtn').addEventListener('click', () => finishApproval(false));
+
+    /* 审批流程 AI 标签：查看 AI 审批结论与命中制度依据 */
+    const aiFlowMask = document.getElementById('aiFlowMask');
+    document.getElementById('aiFlowBtn').addEventListener('click', () => aiFlowMask.classList.add('show'));
+    document.getElementById('aiFlowClose').addEventListener('click', () => aiFlowMask.classList.remove('show'));
+    aiFlowMask.addEventListener('click', e => { if (e.target === aiFlowMask) aiFlowMask.classList.remove('show'); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') aiFlowMask.classList.remove('show'); });
+  </script>
+<script src="role-nav.js?v=3"></script>
+</body>
+</html>

@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <title>印控中心 · 印章管控 · 权限互斥提醒v3</title>
+  <style>
+    :root {
+      --navy:#102c5c; --blue:#2b7cf0; --ink:#1b2941; --muted:#7b89a0;
+      --line:#e7edf5; --bg:#f4f7fb; --card:#fff;
+      --success:#17a26b; --success-soft:#e9f8f1;
+      --warning:#d9931a; --warning-soft:#fff6e6;
+      --danger:#de5252; --danger-soft:#fdf0f0;
+      --purple:#6e5bd8; --purple-soft:#f1edff;
+      --shadow:0 3px 14px rgba(28,58,102,.055); --radius:9px;
+    }
+    * { box-sizing:border-box; }
+    html, body { height:100%; }
+    body { margin:0; color:var(--ink); background:var(--bg); font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif; font-size:13px; }
+    button, input, select { font:inherit; }
+    button { cursor:pointer; }
+    a { text-decoration:none; }
+    .app { height:100vh; display:flex; overflow:hidden; }
+
+    /* ===== 侧栏（与印章风险等页面一致） ===== */
+    .sidebar { width:208px; flex:0 0 208px; height:100vh; background:linear-gradient(165deg,#12336b 0%,#0f2a58 55%,#0d244b 100%); color:#dce8fa; display:flex; flex-direction:column; overflow-y:auto; }
+    .brand { height:58px; display:flex; align-items:center; padding:0 20px; gap:10px; color:#fff; border-bottom:1px solid rgba(255,255,255,.08); flex:0 0 auto; }
+    .brand-mark { width:20px; height:20px; border:3px solid #fff; border-radius:3px; position:relative; }
+    .brand-mark::after { content:""; position:absolute; width:7px; height:3px; right:-5px; bottom:-4px; background:#fff; transform:rotate(-42deg); border-radius:2px; }
+    .brand-name { font-size:17px; font-weight:700; letter-spacing:.5px; }
+    .brand-sub { font-size:8px; margin-left:-6px; margin-top:19px; opacity:.8; }
+    .nav { padding:10px 8px; }
+    .nav-main { height:38px; padding:0 13px; display:flex; align-items:center; gap:10px; color:#d9e5f7; border-radius:4px; margin-bottom:2px; font-size:12.5px; }
+    .nav-main:hover, .nav-main.active { background:rgba(71,125,218,.36); color:#fff; }
+    .nav-main.active { font-weight:600; }
+    .nav-icon { width:17px; text-align:center; font-size:15px; opacity:.95; }
+    .nav-chevron { margin-left:auto; font-size:11px; color:#9db7dd; }
+    .nav-sub { display:none; margin:0 0 4px 30px; }
+    .nav-group.expanded .nav-sub { display:block; }
+    .nav-sub a { height:36px; display:flex; align-items:center; padding:0 12px; color:#9db7dd; border-radius:4px; font-size:12.5px; }
+    .nav-sub a:hover { color:#fff; background:rgba(71,125,218,.2); }
+    .nav-sub a.selected { color:#fff; background:#416fc0; font-weight:600; }
+    .nav-badge { margin-left:auto; min-width:17px; height:17px; padding:0 5px; border-radius:9px; font-size:10px; text-align:center; line-height:17px; background:#ef7d42; color:#fff; }
+    .nav-badge.blue { background:#3f86e8; }
+    .sidebar-foot { margin-top:auto; padding:12px 16px 16px; color:#89a6d4; font-size:11px; border-top:1px solid rgba(255,255,255,.08); }
+
+    /* ===== 顶栏 ===== */
+    .main { min-width:0; min-height:0; flex:1; display:flex; flex-direction:column; }
+    .topbar { height:48px; background:#fff; display:flex; align-items:center; padding:0 18px; border-bottom:1px solid var(--line); flex:0 0 auto; gap:2px; }
+    .collapse { color:#6d7b8f; font-size:17px; margin-right:12px; border:0; background:none; }
+    .org-select { height:28px; border:1px solid #e3e9f1; border-radius:4px; padding:0 8px; color:#30415e; background:#f8fafc; font-size:11.5px; max-width:280px; }
+    .env { margin-left:10px; padding:3px 8px; border-radius:11px; background:#f56c3a; color:#fff; font-size:10.5px; }
+    .role-select { margin-left:12px; height:28px; border:1px solid #d9e3f0; border-radius:4px; padding:0 7px; color:#334b6d; background:#f5f9ff; font-size:11.5px; outline:none; }
+    .role-select:focus { border-color:#8eb9ee; }
+    .top-actions { margin-left:auto; display:flex; align-items:center; gap:15px; color:#748196; font-size:15px; }
+    .top-actions .ico { width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+    .top-actions .avatar { width:auto; min-width:28px; height:28px; padding:0 8px; display:grid; place-items:center; border-radius:14px; color:#fff; background:#55a7f4; font-size:10.5px; white-space:nowrap; }
+
+    /* ===== 内容 ===== */
+    .page { flex:1; min-height:0; overflow-y:auto; padding:14px 18px 22px; }
+    .content { max-width:1520px; margin:0 auto; }
+    .page-bar { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+    .page-bar h2 { margin:0; font-size:17px; font-weight:700; color:#1c3355; letter-spacing:.3px; }
+    .pb-chip { padding:3px 9px; border-radius:11px; background:#eef4ff; border:1px solid #dbe7fb; color:#3667b0; font-size:11px; }
+    .pb-link { color:#7d8ea6; font-size:11.5px; cursor:pointer; }
+    .pb-link:hover { color:var(--blue); }
+    .page-bar .btn-primary { margin-left:auto; }
+    .btn { height:30px; border:1px solid #dfe6f0; border-radius:5px; padding:0 12px; background:#fff; color:#53637a; font-size:12px; display:inline-flex; align-items:center; gap:5px; }
+    .btn:hover { border-color:#9ebeea; color:var(--blue); }
+    .btn-primary { background:var(--blue); border-color:var(--blue); color:#fff; }
+    .btn-primary:hover { background:#1f6fd8; border-color:#1f6fd8; color:#fff; }
+    .card-link { color:#8b9ab0; font-size:11.5px; cursor:pointer; white-space:nowrap; }
+    .card-link:hover { color:var(--blue); }
+
+    /* ===== 制度变更消息提醒（右上角右侧滑出） ===== */
+    .msg-mask { position:fixed; inset:0; z-index:120; display:none; background:rgba(16,34,62,.1); }
+    .msg-mask.show { display:block; }
+    .msg-modal { position:absolute; top:56px; right:16px; width:392px; max-width:calc(100vw - 20px); background:#fff; border-radius:12px; box-shadow:0 20px 56px rgba(16,44,92,.2), 0 3px 10px rgba(16,44,92,.08); animation:msgIn .3s cubic-bezier(.22,1,.36,1); }
+    .msg-modal::before { content:""; position:absolute; top:-6px; right:154px; width:12px; height:12px; background:#fffaf2; transform:rotate(45deg); border-left:1px solid #f1e4cd; border-top:1px solid #f1e4cd; z-index:1; }
+    @keyframes msgIn { from { opacity:0; transform:translateX(28px); } to { opacity:1; transform:none; } }
+    .msg-close { position:absolute; right:8px; top:8px; width:26px; height:26px; border:0; border-radius:50%; background:transparent; color:#9aa8ba; font-size:18px; line-height:1; display:grid; place-items:center; cursor:pointer; z-index:2; }
+    .msg-close:hover { background:#f2f5f9; color:#5b6c84; }
+    .msg-hd { display:flex; align-items:center; gap:10px; padding:15px 42px 13px 18px; background:linear-gradient(90deg,#fff8ea 0%,#fffdf8 62%,#fff 100%); border-bottom:1px solid #f4ead6; border-radius:12px 12px 0 0; overflow:hidden; position:relative; }
+    .msg-hd::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:linear-gradient(180deg,#e7a62b,#f0c05a); }
+    .notice-ico { position:relative; flex:none; width:36px; height:36px; border-radius:10px; display:grid; place-items:center; background:#fff0d2; color:#c98613; }
+    .notice-ico svg { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+    .notice-ico::after { content:""; position:absolute; right:7px; top:7px; width:7px; height:7px; border-radius:50%; background:#e05050; box-shadow:0 0 0 0 rgba(224,80,80,.45); animation:pulse 1.8s infinite; }
+    @keyframes pulse { 0% { box-shadow:0 0 0 0 rgba(224,80,80,.45); } 70% { box-shadow:0 0 0 7px rgba(224,80,80,0); } 100% { box-shadow:0 0 0 0 rgba(224,80,80,0); } }
+    .msg-title { display:flex; align-items:center; gap:4px 6px; flex-wrap:wrap; font-size:13px; font-weight:700; color:#253a59; line-height:1.4; }
+    .msg-meta { margin-top:2px; font-size:10.5px; color:#98a6b8; }
+    .notice-tag { display:inline-flex; align-items:center; height:18px; padding:0 6px; border-radius:4px; background:#fdeeda; border:1px solid #f2d5a6; color:#a46912; font-size:10px; font-weight:700; white-space:nowrap; }
+    .notice-tag.red { background:#fdecec; border-color:#f4cfcf; color:#c04747; }
+    .msg-body { padding:15px 18px 13px; }
+    .msg-text { font-size:12.5px; color:#4f617a; line-height:1.78; }
+    .msg-text .msg-strong { color:#263c5c; font-weight:700; }
+    .msg-text .msg-warn { color:#c04d4d; font-weight:700; }
+    .msg-text .seal-ref { color:#1f5fbf; font-weight:700; }
+    .msg-tip { margin-top:10px; padding:8px 10px; border-radius:8px; background:#f7faff; border:1px solid #e5eefb; font-size:11px; color:#7b8ca3; line-height:1.6; }
+    .msg-tip b { color:#2b6cc9; }
+    .msg-foot { display:flex; align-items:center; justify-content:flex-end; gap:8px; padding:11px 18px 14px; border-top:1px solid #eef2f7; background:#fcfdff; border-radius:0 0 12px 12px; }
+    .msg-foot .btn { height:30px; padding:0 13px; font-size:11.5px; }
+    .msg-foot .btn-primary { font-weight:600; box-shadow:0 3px 10px rgba(43,124,240,.24); }
+    .bell-dot { position:absolute; right:-2px; top:-2px; width:7px; height:7px; border-radius:50%; background:#e05050; border:1px solid #fff; }
+    .top-actions .ico { position:relative; }
+
+    /* ===== 通用面板 ===== */
+    .grid { display:grid; gap:12px; margin-bottom:12px; }
+    .g1 { grid-template-columns:minmax(0,1.95fr) minmax(280px,1fr); }
+    .g2 { grid-template-columns:minmax(0,1.95fr) minmax(280px,1fr); }
+    .card { min-width:0; background:#fff; border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); }
+    .card-hd { display:flex; align-items:center; gap:8px; padding:12px 15px 8px; }
+    .card-title { font-size:13.5px; font-weight:700; color:#1d3557; }
+    .card-sub { font-size:11px; color:#95a3b6; }
+    .card-sub b { color:#33517a; }
+    .card-hd .right { margin-left:auto; display:flex; align-items:center; gap:10px; }
+
+    /* 印控待办 */
+    .todo-stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; padding:4px 15px 11px; }
+    .todo-stat { border:1px solid #edf1f6; border-radius:7px; background:#fbfcfe; padding:8px 10px 7px; cursor:pointer; transition:border-color .15s, background .15s; }
+    .todo-stat:hover { border-color:#cbdcf4; background:#f8fbff; }
+    .todo-stat .n { font-size:20px; font-weight:700; color:#263e60; line-height:1.2; font-variant-numeric:tabular-nums; }
+    .todo-stat .l { font-size:11px; color:#8b99ad; margin-top:1px; white-space:nowrap; }
+    .todo-stat.hot { border-color:#cfe0fb; background:linear-gradient(160deg,#f3f8ff,#fbfdff); }
+    .todo-stat.hot .n { color:#2b72d9; }
+    .todo-stat.zero .n { color:#b6c0ce; }
+    .mini-table { width:100%; border-collapse:collapse; table-layout:fixed; }
+    .mini-table th { height:32px; padding:0 15px; background:#f8fafc; border-top:1px solid #eef2f7; border-bottom:1px solid #eef2f7; text-align:left; font-size:11px; font-weight:500; color:#93a0b2; }
+    .mini-table td { height:42px; padding:0 15px; border-bottom:1px solid #f2f5f9; font-size:12px; color:#42587a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .mini-table tr:last-child td { border-bottom:0; }
+    .mini-table tbody tr { cursor:pointer; }
+    .mini-table tbody tr:hover td { background:#f8fbff; }
+    .todo-row-main { display:flex; align-items:center; gap:6px; min-width:0; }
+    .todo-row-main .name { overflow:hidden; text-overflow:ellipsis; color:#2f629f; font-weight:500; }
+    .tr-badge { flex:none; display:inline-flex; align-items:center; height:18px; padding:0 6px; border-radius:4px; font-size:10px; font-weight:600; }
+    .tr-badge.policy { background:#fff4e2; border:1px solid #f5ddb3; color:#a46a12; }
+    .tr-badge.perm { background:#eef5ff; border:1px solid #d5e5fb; color:#2c6bcc; }
+    .tr-badge.status { background:#f2f4f8; border:1px solid #e5eaf1; color:#6f7f95; }
+    .type-pill { display:inline-flex; align-items:center; height:20px; padding:0 7px; border-radius:10px; font-size:10.5px; }
+    .type-pill.perm { background:#eaf3ff; color:#2b6fd2; border:1px solid #d3e4fb; }
+    .type-pill.status { background:#f5f6f9; color:#75849a; border:1px solid #e7ebf2; }
+    .mini-table .applicant { color:#60728c; }
+
+    /* 待处理风险 */
+    .risk-tiles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; padding:2px 15px 10px; }
+    .risk-tile { text-align:center; padding:8px 4px 7px; border-radius:7px; background:#fafbfd; border:1px solid #eef2f7; }
+    .risk-tile .num { font-size:19px; font-weight:700; line-height:1.2; font-variant-numeric:tabular-nums; }
+    .risk-tile .lbl { font-size:10.5px; color:#8e9caf; margin-top:1px; }
+    .risk-tile.high { background:#fff6f6; border-color:#f7e3e3; } .risk-tile.high .num { color:#d24d4d; }
+    .risk-tile.severe { background:#fff4eb; border-color:#f6e4d2; } .risk-tile.severe .num { color:#d2802a; }
+    .risk-tile.normal { background:#f7f4ff; border-color:#ece7fb; } .risk-tile.normal .num { color:#715fd2; }
+    .risk-tile.ignored { background:#f7f9fc; border-color:#ebeff5; } .risk-tile.ignored .num { color:#8d9bb0; }
+    .risk-list { list-style:none; margin:0; padding:0 15px 6px; }
+    .risk-list li { display:flex; align-items:flex-start; gap:9px; padding:9px 2px; border-top:1px dashed #edf1f6; cursor:pointer; }
+    .risk-list li:hover .r-name { color:var(--blue); }
+    .r-dot { flex:none; width:7px; height:7px; border-radius:50%; margin-top:5px; background:#d24d4d; }
+    .r-dot.severe { background:#d2802a; } .r-dot.normal { background:#715fd2; }
+    .r-main { flex:1; min-width:0; }
+    .r-name { font-size:12px; font-weight:600; color:#2f425e; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .r-issue { margin-top:2px; font-size:11px; color:#8d9aae; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .r-issue b { color:#b0534f; font-weight:600; }
+    .r-tags { flex:none; display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
+    .r-status { font-size:10px; padding:1px 6px; border-radius:8px; background:#fff1f1; color:#c94b4b; border:1px solid #f6dada; white-space:nowrap; }
+    .r-status.wait { background:#fff7e8; color:#aa7316; border-color:#f3dfb8; }
+    .r-status.done { background:#e9f8f1; color:#17a26b; border-color:#bfe9d7; }
+    .r-time { font-size:10px; color:#a2aebe; white-space:nowrap; }
+
+    /* 今日印章监控 */
+    .chart-legend { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:0 15px 4px; font-size:11px; color:#7f8ea4; }
+    .chart-legend .lg { display:inline-flex; align-items:center; gap:5px; }
+    .chart-legend .lg i { width:7px; height:7px; border-radius:50%; display:inline-block; }
+    .chart-legend .lg b { color:#2f4768; font-weight:700; }
+    .chart-legend .up { color:#2b9d6d; }
+    .chart-wrap { padding:4px 15px 12px; }
+    .chart-box { position:relative; height:176px; }
+    .chart-box::before { content:""; position:absolute; left:0; right:0; top:0; bottom:22px; background:repeating-linear-gradient(180deg,#eef2f7 0,#eef2f7 1px,transparent 1px,transparent 39px); pointer-events:none; }
+    .chart-y { position:absolute; left:0; top:-2px; height:calc(100% - 22px); display:flex; flex-direction:column; justify-content:space-between; font-size:10px; color:#a9b5c4; padding:0; }
+    .chart-plot { position:absolute; left:26px; right:4px; top:0; bottom:0; }
+    .chart-plot svg { position:absolute; left:0; right:0; top:0; width:100%; height:calc(100% - 22px); overflow:visible; }
+    .chart-x { position:absolute; left:26px; right:4px; bottom:0; height:22px; display:flex; align-items:center; justify-content:space-between; font-size:10px; color:#a9b5c4; font-variant-numeric:tabular-nums; }
+    .chart-box .chart-x { left:26px; right:4px; }
+    .chart-dot { fill:#fff; stroke-width:2; }
+
+    /* 印章动态 */
+    .dyn-tabs { display:flex; gap:4px; padding:0 15px 8px; }
+    .pill-tab { height:24px; padding:0 11px; border-radius:12px; border:1px solid #e6ebf2; background:#f8fafc; color:#6f8097; font-size:11px; }
+    .pill-tab.active { background:#eaf3ff; border-color:#cfe0fa; color:#2368cd; font-weight:600; }
+    .dyn-list { padding:0 15px 11px; max-height:226px; overflow:auto; }
+    .dyn-item { position:relative; padding:0 0 12px 15px; border-left:1px dashed #e3eaf3; margin-left:3px; }
+    .dyn-item:last-child { border-left-color:transparent; padding-bottom:2px; }
+    .dyn-item::before { content:""; position:absolute; left:-4px; top:4px; width:7px; height:7px; border-radius:50%; background:#3f86e8; box-shadow:0 0 0 2px #eaf3ff; }
+    .dyn-item.warn::before { background:#d9931a; box-shadow:0 0 0 2px #fff5e2; }
+    .dyn-top { display:flex; align-items:center; gap:6px; font-size:11.5px; color:#3d5577; }
+    .dyn-top b { font-weight:600; }
+    .dyn-top .t { margin-left:auto; color:#a4b0c0; font-size:10.5px; font-variant-numeric:tabular-nums; }
+    .dyn-sub { margin-top:2px; font-size:11px; color:#8d9bae; }
+
+    /* 印章展示 */
+    .seal-card .card-hd { padding-bottom:9px; }
+    .seal-tabs { display:flex; align-items:center; gap:6px; padding:0 15px 10px; flex-wrap:wrap; }
+    .seal-tab { height:27px; padding:0 12px; border-radius:14px; border:1px solid #e7ecf3; background:#f8fafc; color:#6f8097; font-size:11.5px; }
+    .seal-tab.active { background:#eaf3ff; border-color:#cfe0fa; color:#1f66cc; font-weight:600; }
+    .seal-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; padding:0 15px 14px; }
+    .seal-item { display:flex; align-items:center; gap:10px; min-width:0; padding:9px 10px; border:1px solid #edf1f7; border-radius:8px; background:#fcfdff; cursor:pointer; transition:border-color .15s, box-shadow .15s; }
+    .seal-item:hover { border-color:#c9dcf5; box-shadow:0 3px 10px rgba(45,85,160,.07); }
+    .stamp { width:42px; height:42px; flex:none; }
+    .seal-item.off .stamp { opacity:.36; filter:grayscale(.2); }
+    .seal-info { min-width:0; }
+    .seal-label { font-size:11.5px; color:#3f5678; line-height:1.4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .seal-sub { margin-top:2px; font-size:10px; color:#9aa8ba; display:flex; align-items:center; gap:4px; }
+    .seal-sub .off-tag { color:#c04d4d; background:#fdeeee; border:1px solid #f5d6d6; border-radius:3px; padding:0 4px; font-size:9.5px; }
+
+    /* 权限 */
+    .perm-tabs { display:flex; align-items:center; gap:6px; padding:0 15px 10px; }
+    .perm-table { width:100%; border-collapse:collapse; table-layout:fixed; }
+    .perm-table th { height:32px; padding:0 15px; background:#f8fafc; border-top:1px solid #eef2f7; border-bottom:1px solid #eef2f7; text-align:left; font-size:11px; font-weight:500; color:#93a0b2; }
+    .perm-table td { padding:8px 15px; border-bottom:1px solid #f2f5f9; font-size:12px; color:#48607f; vertical-align:middle; }
+    .perm-table tr:last-child td { border-bottom:0; }
+    .person { display:flex; align-items:center; gap:8px; white-space:nowrap; }
+    .person i { flex:none; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; background:#eaf3ff; color:#2b6cc9; font-style:normal; font-size:10.5px; font-weight:700; }
+    .perm-role { display:flex; flex-wrap:wrap; gap:4px; }
+    .role-tag { display:inline-flex; align-items:center; height:19px; padding:0 6px; border-radius:4px; background:#eef4fb; border:1px solid #dce8f6; color:#4a73a8; font-size:10px; white-space:nowrap; }
+    .perm-table .risk-lv { color:#a8b4c3; }
+
+    .toast { position:fixed; left:50%; bottom:30px; transform:translateX(-50%) translateY(16px); padding:9px 16px; border-radius:7px; background:#20375a; color:#fff; font-size:12px; opacity:0; pointer-events:none; transition:.25s; z-index:40; box-shadow:0 8px 24px rgba(16,44,92,.25); }
+    .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+    @media (max-width:1180px) {
+      .g1, .g2 { grid-template-columns:1fr; }
+      .seal-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    }
+    @media (max-width:900px) { .seal-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .todo-stats { grid-template-columns:repeat(3,1fr); } }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark"></span><span class="brand-name">契约锁</span><span class="brand-sub">qiyuesuo.com</span></div>
+    <nav class="nav">
+      <div class="nav-main"><span class="nav-icon">⌂</span><span>首页</span></div>
+      <div class="nav-main"><span class="nav-icon">▣</span><span>文件签署</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-main"><span class="nav-icon">▤</span><span>模板管理</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-group expanded">
+        <div class="nav-main active"><span class="nav-icon">♟</span><span>印章管控</span><span class="nav-chevron">⌃</span></div>
+        <div class="nav-sub">
+          <a href="index-seal-center.html" class="selected">印控中心</a>
+          <a href="index-seal-list.html" onclick="try{sessionStorage.setItem('sealListRescan','1')}catch(e){}">印章列表</a>
+          <a href="index-seal-approval-list.html">印章审批<span class="nav-badge" id="approvalBadge">1</span></a>
+          <a href="index-seal-risk-list.html">印章风险<span class="nav-badge" id="riskBadge">8</span></a>
+        </div>
+      </div>
+      <a href="index-optimized.html" class="nav-main"><span class="nav-icon">▤</span><span>制度管理</span></a>
+      <div class="nav-main"><span class="nav-icon">⌘</span><span>组织成员</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-main"><span class="nav-icon">▣</span><span>证书管理</span></div>
+      <div class="nav-main"><span class="nav-icon">▱</span><span>存证出证</span></div>
+      <div class="nav-main"><span class="nav-icon">▥</span><span>费用管理</span><span class="nav-chevron">⌄</span></div>
+      <div class="nav-main"><span class="nav-icon">▤</span><span>统计报表</span></div>
+      <div class="nav-main"><span class="nav-icon">⌕</span><span>系统审计</span></div>
+      <div class="nav-main"><span class="nav-icon">⚙</span><span>系统设置</span><span class="nav-chevron">⌄</span></div>
+    </nav>
+    <div class="sidebar-foot">© 契约锁电子签约平台</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="collapse" title="收起菜单">☰</button>
+      <select class="org-select" aria-label="组织机构"><option>维森集团有限公司（5 家下属单位）</option><option>维森集团上海黄埔公司</option></select>
+      <span class="env">私有云版本</span>
+      <select class="role-select" id="roleSelect" aria-label="演示角色" title="演示角色：当前为印章管理员（仅显示印章管控及其全部二级菜单）；切换后返回制度管理主页应用">
+        <option value="sealAdmin" selected>演示角色：印章管理员</option>
+        <option value="policyAdmin">演示角色：制度管理员</option>
+        <option value="all">演示角色：全部菜单</option>
+      </select>
+      <div class="top-actions">
+        <span class="ico" title="快捷入口">⚡</span>
+        <span class="ico" title="待办事项">☑</span>
+        <span class="ico" id="msgBell" title="消息通知（点击查看制度变更提醒）">🔔<i class="bell-dot"></i></span>
+        <span class="ico" title="帮助中心">?</span>
+        <span class="avatar" title="周宇宙">周宇宙</span>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="content">
+        <div class="page-bar">
+          <h2>印控中心</h2>
+          <span class="pb-chip">众 5 家单位</span>
+          <span class="pb-link" id="switchUnit">切换至具体单位 ▾</span>
+          <a class="btn btn-primary" href="index-seal-create-v2-chat.html" title="制作电子印章 / 物理印章">＋ 制作印章</a>
+        </div>
+
+        <div class="grid g1">
+          <!-- 印控待办 -->
+          <section class="card">
+            <div class="card-hd">
+              <span class="card-title">印控待办</span>
+              <span class="card-sub">新增申请 <b>0</b> · 今日待处理 <b>7</b> 项</span>
+              <span class="right"><a class="card-link" href="index-seal-approval-list.html">查看更多 ›</a></span>
+            </div>
+            <div class="todo-stats">
+              <div class="todo-stat" data-toast="印章制作申请：近 30 天共 7 项"><div class="n">7</div><div class="l">印章制作</div></div>
+              <div class="todo-stat zero"><div class="n">0</div><div class="l">权限变更</div></div>
+              <div class="todo-stat" data-toast="状态变更申请：近 30 天共 5 项"><div class="n">5</div><div class="l">状态变更</div></div>
+              <div class="todo-stat zero" data-toast="章面信息变更：暂无待处理申请"><div class="n">0</div><div class="l">章面信息变更</div></div>
+              <div class="todo-stat zero" data-toast="印章删除：暂无待处理申请"><div class="n">0</div><div class="l">印章删除</div></div>
+            </div>
+            <table class="mini-table">
+              <thead><tr><th style="width:54%;">流程标题</th><th style="width:22%;">申请类型</th><th>申请人</th></tr></thead>
+              <tbody>
+                <tr data-href="index-seal-approval-list.html">
+                  <td><div class="todo-row-main"><span class="name">维森集团上海黄埔公司-合同专用章-状态变更申请</span></div></td>
+                  <td><span class="type-pill status">状态变更</span></td>
+                  <td class="applicant">张三</td>
+                </tr>
+                <tr data-href="index-seal-approval-list.html">
+                  <td><div class="todo-row-main"><span class="name">上海闵行公司-公章-印章停用申请</span></div></td>
+                  <td><span class="type-pill status">状态变更</span></td>
+                  <td class="applicant">张三</td>
+                </tr>
+                <tr data-href="index-seal-approval-list.html">
+                  <td><div class="todo-row-main"><span class="name">研发中心-项目审批章-状态变更申请</span></div></td>
+                  <td><span class="type-pill status">状态变更</span></td>
+                  <td class="applicant">张三</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
+          <!-- 待处理风险 -->
+          <section class="card">
+            <div class="card-hd">
+              <span class="card-title">待处理风险</span>
+              <span class="card-sub">制度变更新增 <b style="color:#c24c4c;">1</b></span>
+              <span class="right"><a class="card-link" href="index-seal-risk-list.html">查看更多 ›</a></span>
+            </div>
+            <div class="risk-tiles">
+              <div class="risk-tile high"><div class="num">2</div><div class="lbl">高危</div></div>
+              <div class="risk-tile severe"><div class="num">2</div><div class="lbl">严重</div></div>
+              <div class="risk-tile normal"><div class="num">2</div><div class="lbl">一般</div></div>
+              <div class="risk-tile ignored"><div class="num">1</div><div class="lbl">已忽略</div></div>
+            </div>
+            <ul class="risk-list">
+              <li data-go-seal>
+                <span class="r-dot"></span>
+                <div class="r-main">
+                  <div class="r-name">黄埔公司-发票专用章 <span class="tr-badge policy">制度变更</span></div>
+                  <div class="r-issue"><b>印章角色人员互斥</b> · 管理员与签章人同为「李四」· 已自动停用</div>
+                </div>
+                <div class="r-tags"><span class="r-status">待处理</span><span class="r-time">刚刚</span></div>
+              </li>
+              <li data-href="index-seal-risk-list.html">
+                <span class="r-dot severe"></span>
+                <div class="r-main">
+                  <div class="r-name">黄埔公司-公章</div>
+                  <div class="r-issue">审批文件与实际用印不一致 · 审批附件 V1 / 用印 V2</div>
+                </div>
+                <div class="r-tags"><span class="r-status wait">待处理</span><span class="r-time">12-24</span></div>
+              </li>
+              <li data-href="index-seal-risk-list.html">
+                <span class="r-dot high"></span>
+                <div class="r-main">
+                  <div class="r-name">众泰科技-财务专用章</div>
+                  <div class="r-issue">印章与文件用途不匹配 · 财务专用章用于融资担保函</div>
+                </div>
+                <div class="r-tags"><span class="r-status wait">待处理</span><span class="r-time">12-23</span></div>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="grid g2">
+          <!-- 今日印章监控 -->
+          <section class="card">
+            <div class="card-hd">
+              <span class="card-title">今日印章监控</span>
+              <span class="card-sub">06:00 - 18:00 · 每 2 小时聚合</span>
+              <span class="right"><a class="card-link" href="index-seal-risk-list.html">查看更多 ›</a></span>
+            </div>
+            <div class="chart-legend">
+              <span class="lg"><i style="background:#3f86e8"></i>用印 <b>50</b>次 <span class="up">↗ 较昨日 +50%</span></span>
+              <span class="lg"><i style="background:#d9931a"></i>管理 <b>10</b>次 <span class="up">↗ 较昨日 +50%</span></span>
+              <span class="lg"><i style="background:#de5252"></i>风险识别 <b>3</b>次 <span style="color:#c0574f;">↗ 较昨日 +50%</span></span>
+            </div>
+            <div class="chart-wrap">
+              <div class="chart-box">
+                <div class="chart-y"><span>25</span><span>20</span><span>15</span><span>10</span><span>5</span><span>0</span></div>
+                <div class="chart-plot">
+                  <svg viewBox="0 0 640 154" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="blueFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#3f86e8" stop-opacity=".22"/><stop offset="100%" stop-color="#3f86e8" stop-opacity="0"/>
+                      </linearGradient>
+                    </defs>
+                    <polygon points="20,154 20,104.6 120,87.8 220,43 320,59.8 420,93.4 520,110.2 620,104.6 620,154" fill="url(#blueFill)"/>
+                    <polyline points="20,104.6 120,87.8 220,43 320,59.8 420,93.4 520,110.2 620,104.6" fill="none" stroke="#3f86e8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+                    <polyline points="20,104.6 120,93.4 220,87.8 320,76.6 420,93.4 520,99 620,104.6" fill="none" stroke="#d9931a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+                    <polyline points="20,132.6 120,129.8 220,124.2 320,127 420,132.6 520,129.8 620,132.6" fill="none" stroke="#de5252" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+                    <circle class="chart-dot" cx="220" cy="43" r="3.4" stroke="#3f86e8"/>
+                    <circle class="chart-dot" cx="320" cy="76.6" r="3.2" stroke="#d9931a"/>
+                    <circle class="chart-dot" cx="220" cy="124.2" r="3.2" stroke="#de5252"/>
+                  </svg>
+                </div>
+                <div class="chart-x"><span>06:15</span><span>08:00</span><span>10:00</span><span>12:00</span><span>14:00</span><span>16:00</span><span>18:00</span></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 印章动态 -->
+          <section class="card">
+            <div class="card-hd">
+              <span class="card-title">印章动态</span>
+              <span class="right"><a class="card-link" href="index-seal-list.html">查看更多 ›</a></span>
+            </div>
+            <div class="dyn-tabs"><button class="pill-tab active" type="button" data-dyn="use">用印</button><button class="pill-tab" type="button" data-dyn="manage">管理</button></div>
+            <div class="dyn-list" id="dynList">
+              <div class="dyn-item"><div class="dyn-top"><b>财务专用章</b><span class="t">16:35:14</span></div><div class="dyn-sub">张三使用该印章签署《劳动合同》</div></div>
+              <div class="dyn-item"><div class="dyn-top"><b>财务专用章</b><span class="t">16:35:14</span></div><div class="dyn-sub">张三使用该印章签署《劳动合同》</div></div>
+              <div class="dyn-item warn"><div class="dyn-top"><b>发票专用章</b><span class="t">16:32:08</span></div><div class="dyn-sub">制度变更触发权限互斥校验，印章已自动停用</div></div>
+              <div class="dyn-item"><div class="dyn-top"><b>公章</b><span class="t">16:31:46</span></div><div class="dyn-sub">张三申请远程连接使用</div></div>
+              <div class="dyn-item"><div class="dyn-top"><b>合同专用章</b><span class="t">16:28:20</span></div><div class="dyn-sub">张三使用该印章签署《采购框架协议》</div></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 印章 -->
+        <section class="card seal-card" style="margin-bottom:12px;">
+          <div class="card-hd"><span class="card-title">印章</span><span class="card-sub">共 120 枚 · 其中 1 枚因权限互斥已自动停用</span><span class="right"><a class="card-link" href="index-seal-list.html">查看更多 ›</a></span></div>
+          <div class="seal-tabs" id="sealTabs">
+            <button class="seal-tab active" type="button" data-seal-set="elec">电子印章 30枚</button>
+            <button class="seal-tab" type="button" data-seal-set="phys">物理印章 30枚</button>
+            <button class="seal-tab" type="button" data-seal-set="ukey">Ukey印章 30枚</button>
+            <button class="seal-tab" type="button" data-seal-set="mobile">移动印章 30枚</button>
+          </div>
+          <div class="seal-grid" id="sealGrid"></div>
+        </section>
+
+        <!-- 权限 -->
+        <section class="card">
+          <div class="card-hd"><span class="card-title">权限</span><span class="card-sub">按角色查看人员与印章权限配置</span><span class="right"><a class="card-link" href="index-seal-list.html">查看更多 ›</a></span></div>
+          <div class="perm-tabs" id="permTabs">
+            <button class="pill-tab active" type="button">制作</button>
+            <button class="pill-tab" type="button">管理</button>
+            <button class="pill-tab" type="button">审计</button>
+            <button class="pill-tab" type="button">使用</button>
+          </div>
+          <table class="perm-table">
+            <thead><tr><th style="width:14%;">Title</th><th style="width:26%;">部门</th><th style="width:48%;">角色与印章</th><th>风险程度</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><div class="person"><i>张</i>张三</div></td>
+                <td>维森集团上海闵行公司-人事部</td>
+                <td><div class="perm-role"><span class="role-tag">管理员（5枚印章）</span><span class="role-tag">法定代表人（维森集团上海闵行公司）（3枚印章）</span><span class="role-tag">集团印章管理员（5枚印章）</span></div></td>
+                <td class="risk-lv">--</td>
+              </tr>
+              <tr>
+                <td><div class="person"><i>李</i>李四</div></td>
+                <td>维森集团上海黄埔公司-财务部</td>
+                <td><div class="perm-role"><span class="role-tag">管理员（1枚印章）</span><span class="role-tag">签章人（1枚印章）</span><span class="role-tag" style="background:#fdeeee;border-color:#f5d6d6;color:#c04d4d;">岗位互斥 · 同一人兼任</span></div></td>
+                <td><span class="r-status">高危</span></td>
+              </tr>
+              <tr>
+                <td><div class="person"><i>袁</i>袁青青</div></td>
+                <td>维森集团上海黄埔公司-财务部</td>
+                <td><div class="perm-role"><span class="role-tag">签章人（1枚印章）</span><span class="role-tag">用印申请人（2枚印章）</span></div></td>
+                <td class="risk-lv">--</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="msg-mask" id="msgMask" aria-hidden="true">
+  <div class="msg-modal" role="dialog" aria-modal="true" aria-labelledby="msgTitle">
+    <button class="msg-close" id="msgClose" type="button" title="关闭" aria-label="关闭">×</button>
+    <div class="msg-hd">
+      <span class="notice-ico">
+        <svg viewBox="0 0 20 20"><path d="M10 2.6a4.6 4.6 0 0 0-4.6 4.6c0 3.1-1 4.3-1.8 5.2-.3.4 0 1 .5 1h11.8c.5 0 .8-.6.5-1-.8-.9-1.8-2.1-1.8-5.2A4.6 4.6 0 0 0 10 2.6z"/><path d="M8 15.6a2.1 2.1 0 0 0 4 0"/></svg>
+      </span>
+      <div>
+        <div class="msg-title" id="msgTitle">印控消息提醒 <span class="notice-tag">制度变更</span><span class="notice-tag red">权限互斥校验</span></div>
+        <div class="msg-meta">系统通知 · 刚刚 · 制度管理同步</div>
+      </div>
+    </div>
+    <div class="msg-body">
+      <div class="msg-text"><b class="msg-strong">制度变更：</b>《印章管理制度（通用版）》修订后，<span class="seal-ref">黄埔公司-发票专用章</span> 管理员与签章人同为「李四」，<b class="msg-warn">不符合权限互斥规则，已自动停用</b>，请尽快处理。</div>
+      <div class="msg-tip">系统已按最新制度自动回溯存量印章，命中 <b>1</b> 枚异常印章并自动停用，请进入印章详情完成权限变更审批后解除风险。</div>
+    </div>
+    <div class="msg-foot">
+      <button class="btn" id="msgLater" type="button">稍后处理</button>
+      <button class="btn btn-primary" id="msgGo" type="button">立即处理 →</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  const toastEl = document.getElementById('toast');
+  let toastT = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastT);
+    toastT = setTimeout(() => toastEl.classList.remove('show'), 2400);
+  }
+
+  /* 演示角色：当前页为印章管理员视角；切换身份回到制度管理主页应用菜单显隐 */
+  const roleSel = document.getElementById('roleSelect');
+  try { roleSel.value = 'sealAdmin'; sessionStorage.setItem('demoRole', 'sealAdmin'); } catch (e) {}
+  roleSel.addEventListener('change', () => {
+    try { sessionStorage.setItem('demoRole', roleSel.value); } catch (e) {}
+    location.href = 'index-optimized.html';
+  });
+
+  /* 进入异常印章详情：黄埔公司-发票专用章（权限互斥，已自动停用）；审批通过后直接回到风险列表 */
+  function goSealDetail() {
+    let done = false;
+    try { done = sessionStorage.getItem('sealRiskResolved') === '1'; } catch (e) {}
+    if (done) { location.href = 'index-seal-risk-list.html'; return; }
+    try {
+      sessionStorage.setItem('sealDetailCtx', JSON.stringify({
+        seal: '黄埔公司-发票专用章',
+        org: '维森集团上海黄埔公司',
+        admin: '李四', signer: '李四',
+        spec: '椭圆形（40×30mm）', type: '发票专用章', status: '已停用', riskProcess: '1'
+      }));
+      sessionStorage.removeItem('sealPermissionApproved');
+    } catch (e) {}
+    location.href = 'index-seal-detail.html#' + encodeURIComponent('黄埔公司-发票专用章');
+  }
+  /* 制度变更消息提醒（右上角右侧滑出面板） */
+  const msgMask = document.getElementById('msgMask');
+  function openMsg() { msgMask.classList.add('show'); msgMask.setAttribute('aria-hidden', 'false'); }
+  function closeMsg() { msgMask.classList.remove('show'); msgMask.setAttribute('aria-hidden', 'true'); }
+  document.getElementById('msgLater').addEventListener('click', closeMsg);
+  document.getElementById('msgClose').addEventListener('click', closeMsg);
+  document.getElementById('msgGo').addEventListener('click', goSealDetail);
+  document.getElementById('msgBell').addEventListener('click', () => {
+    if (msgMask.classList.contains('show')) closeMsg(); else openMsg();
+  });
+  msgMask.addEventListener('click', e => { if (e.target === msgMask) closeMsg(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMsg(); });
+  let centerResolved = false;
+  try { centerResolved = sessionStorage.getItem('sealRiskResolved') === '1'; } catch (e) {}
+  if (centerResolved) {
+    document.querySelector('.msg-text').innerHTML = '<b class="msg-strong">处理进度：</b>「黄埔公司-发票专用章」的制度变更权限互斥风险已完成权限变更审批，签章人已分离为「袁青青」，<b class="msg-warn" style="color:#17a26b;">风险已解除并恢复启用</b>。';
+    document.querySelector('.msg-tip').textContent = '审批通过，印章角色台账已同步，风险列表已更新为「已处理」。';
+    document.getElementById('msgGo').textContent = '查看处理结果 →';
+  } else {
+    setTimeout(openMsg, 320);
+  }
+  document.querySelectorAll('[data-go-seal]').forEach(el => {
+    el.addEventListener('click', e => {
+      if (e.target.closest('[data-href]') && !e.target.closest('[data-go-seal]')) return;
+      goSealDetail();
+    });
+  });
+  document.querySelectorAll('[data-href]').forEach(el => {
+    el.addEventListener('click', () => { location.href = el.dataset.href; });
+  });
+  document.querySelectorAll('[data-toast]').forEach(el => {
+    el.addEventListener('click', () => showToast(el.dataset.toast));
+  });
+  document.getElementById('switchUnit').addEventListener('click', () => showToast('当前演示范围：维森集团有限公司及 5 家下属单位'));
+
+  /* 印章网格 */
+  const SEAL_SETS = {
+    elec: [
+      { label: '维森集团上海黄埔公司-财务专用章', short: '财务专用章' },
+      { label: '维森集团上海黄埔公司-财务专用章', short: '财务专用章' },
+      { label: '维森集团上海黄埔公司-发票专用章', short: '发票专用章', off: true },
+      { label: '维森集团上海黄埔公司-公章', short: '公章' },
+      { label: '维森集团上海闵行公司-财务专用章', short: '财务专用章' },
+      { label: '维森集团上海闵行公司-合同专用章', short: '合同专用章' },
+      { label: '维森集团有限公司-公章', short: '公章' },
+      { label: '维森集团上海黄埔公司-合同专用章', short: '合同专用章' }
+    ],
+    phys: [
+      { label: '维森集团有限公司-公章', short: '公章' },
+      { label: '维森集团上海黄埔公司-合同专用章', short: '合同专用章' },
+      { label: '维森集团上海闵行公司-财务专用章', short: '财务专用章' },
+      { label: '维森集团上海黄埔公司-法定代表人章', short: '法定代表人章' },
+      { label: '维森集团有限公司-合同专用章', short: '合同专用章' },
+      { label: '维森集团上海闵行公司-公章', short: '公章' },
+      { label: '维森集团上海黄埔公司-人事专用章', short: '人事专用章' },
+      { label: '维森集团有限公司-财务专用章', short: '财务专用章' }
+    ],
+    ukey: [
+      { label: '维森集团有限公司-Ukey公章 01', short: 'Ukey公章' },
+      { label: '维森集团有限公司-Ukey公章 02', short: 'Ukey公章' },
+      { label: '维森集团上海黄埔公司-Ukey合同章', short: 'Ukey合同章' },
+      { label: '维森集团上海闵行公司-Ukey财务章', short: 'Ukey财务章' },
+      { label: '维森集团上海黄埔公司-Ukey发票章', short: 'Ukey发票章' },
+      { label: '维森集团有限公司-Ukey法代章', short: 'Ukey法代章' },
+      { label: '维森集团上海闵行公司-Ukey公章', short: 'Ukey公章' },
+      { label: '维森集团上海黄埔公司-Ukey人事章', short: 'Ukey人事章' }
+    ],
+    mobile: [
+      { label: '维森集团上海黄埔公司-移动智能印章 01', short: '移动印章' },
+      { label: '维森集团上海黄埔公司-移动智能印章 02', short: '移动印章' },
+      { label: '维森集团上海闵行公司-移动智能印章 01', short: '移动印章' },
+      { label: '维森集团有限公司-移动智能印章 01', short: '移动印章' },
+      { label: '维森集团有限公司-移动智能印章 02', short: '移动印章' },
+      { label: '维森集团上海黄埔公司-移动智能印章 03', short: '移动印章' },
+      { label: '维森集团上海闵行公司-移动智能印章 02', short: '移动印章' },
+      { label: '维森集团有限公司-移动智能印章 03', short: '移动印章' }
+    ]
+  };
+  function stampSvg(short) {
+    const fs = short.length > 4 ? 4.4 : 5.2;
+    return '<svg class="stamp" viewBox="0 0 64 64" aria-hidden="true">' +
+      '<circle cx="32" cy="32" r="29" fill="none" stroke="#dd5050" stroke-width="2.4"/>' +
+      '<circle cx="32" cy="32" r="25.4" fill="none" stroke="#dd5050" stroke-width="1" stroke-dasharray="1.2 2.2"/>' +
+      '<text x="32" y="15.5" text-anchor="middle" font-size="5.1" fill="#dd5050" font-family="Microsoft YaHei,Arial">维森集团上海黄埔公司</text>' +
+      '<path d="M32 21.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L32 34.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="#dd5050"/>' +
+      '<text x="32" y="49.5" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#dd5050" font-family="Microsoft YaHei,Arial">' + short + '</text>' +
+      '</svg>';
+  }
+  const sealGrid = document.getElementById('sealGrid');
+  function renderSealGrid(setKey) {
+    sealGrid.innerHTML = SEAL_SETS[setKey].map(s =>
+      '<div class="seal-item' + (s.off ? ' off' : '') + '" title="' + s.label + '">' +
+        stampSvg(s.short) +
+        '<div class="seal-info"><div class="seal-label">' + s.label + '</div>' +
+        '<div class="seal-sub">' + (s.off ? '<span class="off-tag">已停用</span><span>权限互斥</span>' : '<span>电子印章</span><span>· 状态正常</span>') + '</div></div>' +
+      '</div>'
+    ).join('');
+  }
+  renderSealGrid('elec');
+  document.querySelectorAll('#sealTabs .seal-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#sealTabs .seal-tab').forEach(x => x.classList.toggle('active', x === btn));
+      renderSealGrid(btn.dataset.sealSet);
+    });
+  });
+  sealGrid.addEventListener('click', e => {
+    const item = e.target.closest('.seal-item');
+    if (item) showToast('点击印章可查看详情；本次演示请从顶部消息进入「黄埔公司-发票专用章」');
+  });
+
+  /* 动态 / 权限 Tab 切换 */
+  const DYN = {
+    use: [
+      ['财务专用章', '16:35:14', '张三使用该印章签署《劳动合同》'],
+      ['财务专用章', '16:35:14', '张三使用该印章签署《劳动合同》'],
+      ['发票专用章', '16:32:08', '制度变更触发权限互斥校验，印章已自动停用', true],
+      ['公章', '16:31:46', '张三申请远程连接使用'],
+      ['合同专用章', '16:28:20', '张三使用该印章签署《采购框架协议》']
+    ],
+    manage: [
+      ['发票专用章', '16:32:08', '制度变更自动校验：不符合权限互斥规则，已自动停用', true],
+      ['发票专用章', '16:30:12', '《印章管理制度（通用版）》修订完成，同步至印控规则'],
+      ['公章', '14:22:05', '周宇宙启用了远程用印连接'],
+      ['合同专用章', '11:08:40', '印章保管人由「李四」变更登记为「袁青青」'],
+      ['财务专用章', '09:15:26', '周宇宙完成印章台账核对']
+    ]
+  };
+  document.querySelectorAll('[data-dyn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-dyn]').forEach(x => x.classList.toggle('active', x === btn));
+      document.getElementById('dynList').innerHTML = DYN[btn.dataset.dyn].map(d =>
+        '<div class="dyn-item' + (d[3] ? ' warn' : '') + '"><div class="dyn-top"><b>' + d[0] + '</b><span class="t">' + d[1] + '</span></div><div class="dyn-sub">' + d[2] + '</div></div>'
+      ).join('');
+    });
+  });
+  document.querySelectorAll('#permTabs .pill-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#permTabs .pill-tab').forEach(x => x.classList.toggle('active', x === btn));
+      showToast('已按「' + btn.textContent + '」视角查看权限配置');
+    });
+  });
+
+  /* 审批通过后，待处理风险同步展示为已处理（减少高危计数） */
+  (function syncRiskResolved() {
+    let done = false;
+    try { done = sessionStorage.getItem('sealRiskResolved') === '1'; } catch (e) {}
+    if (!done) return;
+    const high = document.querySelector('.risk-tile.high .num');
+    if (high) high.textContent = '1';
+    const first = document.querySelector('.risk-list li[data-go-seal]');
+    if (first) {
+      const badge = first.querySelector('.tr-badge');
+      if (badge) { badge.textContent = '已整改'; badge.className = 'tr-badge status'; }
+      const st = first.querySelector('.r-status');
+      if (st) { st.textContent = '已处理'; st.className = 'r-status done'; }
+      const issue = first.querySelector('.r-issue');
+      if (issue) issue.innerHTML = '<b>印章角色人员互斥</b> · 审批通过，签章人已分离为「袁青青」';
+    }
+    const sub = document.querySelector('.card-sub b[style]');
+    if (sub) sub.textContent = '0';
+  })();
+</script>
+<script src="role-nav.js?v=3"></script>
+</body>
+</html>
