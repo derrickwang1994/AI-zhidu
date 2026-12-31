@@ -1,1 +1,0 @@
-JSON.stringify({rs:document.readyState, db:typeof db, get:typeof get, render:typeof render, title:document.title, err:document.querySelector("#result")?document.querySelector("#result").innerText.slice(0,100):""})

@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# Backups & temp outputs
+demo-backups/
+*.log
+*.out
+*.tmp
+
+# Session archives
+02_会话记录/
+
+# Headless browser profiles
+chrome-shot-profile*
